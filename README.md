@@ -161,4 +161,7 @@ python3.14 -m venv .venv
 
 ## License
 
-[Apache License 2.0](LICENSE)
+The code is under the [Apache License 2.0](LICENSE).
+
+The Sentry Six logo in `custom_components/sentryusb/brand/` is a Sentry Six
+trademark and is excluded from that license.

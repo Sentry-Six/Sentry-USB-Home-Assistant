@@ -1,0 +1,158 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "description": "Enter the address of your Sentry USB. It is only reachable while the car is at home and connected to your Wi-Fi.",
+        "data": {
+          "host": "Host",
+          "port": "Port"
+        },
+        "data_description": {
+          "host": "The hostname or IP address of your Sentry USB, for example sentryusb.local.",
+          "port": "The port of the Sentry USB web interface. This is 80 unless you changed it."
+        }
+      },
+      "discovery_confirm": {
+        "description": "Do you want to add {name} to Home Assistant?"
+      },
+      "auth": {
+        "title": "Sign in to Sentry USB",
+        "description": "{name} has a login. Sign in once with the username and password of its web interface. Home Assistant keeps a read-only access key, not your password.",
+        "data": {
+          "username": "Username",
+          "password": "Password"
+        },
+        "data_description": {
+          "username": "The username you use to sign in to the Sentry USB web interface.",
+          "password": "The password you use to sign in to the Sentry USB web interface. It is sent to the device once and is not saved."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Sign in to Sentry USB again",
+        "description": "{name} rejected the access key Home Assistant holds for it. This happens after the Sentry USB password is changed. Sign in again with the username and password of its web interface. Home Assistant keeps a read-only access key, not your password.",
+        "data": {
+          "username": "Username",
+          "password": "Password"
+        },
+        "data_description": {
+          "username": "The username you use to sign in to the Sentry USB web interface.",
+          "password": "The password you use to sign in to the Sentry USB web interface. It is sent to the device once and is not saved."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect. Check that the car is at home and that Sentry USB is on your Wi-Fi.",
+      "integration_disabled": "The Home Assistant integration is turned off on this Sentry USB. Turn it on in Sentry USB's Setup Wizard, then try again.",
+      "invalid_auth": "Invalid authentication",
+      "unknown": "Unexpected error"
+    },
+    "abort": {
+      "already_configured": "Device is already configured",
+      "already_in_progress": "Configuration flow is already in progress",
+      "cannot_connect": "Failed to connect",
+      "integration_disabled": "The Home Assistant integration is turned off on this Sentry USB.",
+      "reauth_successful": "Re-authentication was successful",
+      "wrong_device": "The device at this address is a different Sentry USB."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "bluetooth_connected": {
+        "name": "Bluetooth link"
+      },
+      "update_available": {
+        "name": "Update available"
+      }
+    },
+    "sensor": {
+      "archive_state": {
+        "name": "Archive state",
+        "state": {
+          "archiving": "Archiving",
+          "failed": "Failed",
+          "idle": "Idle"
+        }
+      },
+      "battery_level": {
+        "name": "Battery level"
+      },
+      "car_data_updated": {
+        "name": "Car data last updated"
+      },
+      "charge_limit": {
+        "name": "Charge limit"
+      },
+      "charger_power": {
+        "name": "Charger power"
+      },
+      "charging_state": {
+        "name": "Charging state",
+        "state": {
+          "charging": "Charging",
+          "complete": "Complete",
+          "disconnected": "Disconnected",
+          "no_power": "No power",
+          "starting": "Starting",
+          "stopped": "Stopped"
+        }
+      },
+      "inside_temperature": {
+        "name": "Inside temperature"
+      },
+      "installed_version": {
+        "name": "Installed version"
+      },
+      "last_archive": {
+        "name": "Last archive"
+      },
+      "odometer": {
+        "name": "Odometer"
+      },
+      "outside_temperature": {
+        "name": "Outside temperature"
+      },
+      "range": {
+        "name": "Range"
+      },
+      "snapshot_count": {
+        "name": "Snapshots"
+      },
+      "storage_free": {
+        "name": "Storage free"
+      },
+      "storage_used": {
+        "name": "Storage used"
+      },
+      "tire_pressure_front_left": {
+        "name": "Tire pressure front left"
+      },
+      "tire_pressure_front_right": {
+        "name": "Tire pressure front right"
+      },
+      "tire_pressure_rear_left": {
+        "name": "Tire pressure rear left"
+      },
+      "tire_pressure_rear_right": {
+        "name": "Tire pressure rear right"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Sentry USB is not reachable. This is expected while the car is away from home. Details: {error}"
+    },
+    "integration_disabled": {
+      "message": "The Home Assistant integration is turned off on this Sentry USB. Turn it on in Sentry USB's Setup Wizard."
+    },
+    "invalid_auth": {
+      "message": "Sentry USB rejected the access key. Sign in again."
+    },
+    "invalid_response": {
+      "message": "Sentry USB sent an answer that was not understood: {error}"
+    },
+    "wrong_device": {
+      "message": "A different device answers at the address of this Sentry USB."
+    }
+  }
+}

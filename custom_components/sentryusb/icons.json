@@ -1,0 +1,55 @@
+{
+  "entity": {
+    "sensor": {
+      "archive_state": {
+        "default": "mdi:archive-outline",
+        "state": {
+          "archiving": "mdi:archive-sync-outline",
+          "failed": "mdi:archive-alert-outline",
+          "idle": "mdi:archive-check-outline"
+        }
+      },
+      "charge_limit": {
+        "default": "mdi:battery-charging-80"
+      },
+      "charging_state": {
+        "default": "mdi:ev-station",
+        "state": {
+          "charging": "mdi:battery-charging",
+          "complete": "mdi:battery-check",
+          "disconnected": "mdi:power-plug-off-outline",
+          "no_power": "mdi:power-plug-off",
+          "starting": "mdi:battery-clock",
+          "stopped": "mdi:battery-off-outline"
+        }
+      },
+      "installed_version": {
+        "default": "mdi:tag-outline"
+      },
+      "odometer": {
+        "default": "mdi:counter"
+      },
+      "range": {
+        "default": "mdi:map-marker-distance"
+      },
+      "snapshot_count": {
+        "default": "mdi:camera-burst"
+      },
+      "storage_used": {
+        "default": "mdi:harddisk"
+      },
+      "tire_pressure_front_left": {
+        "default": "mdi:car-tire-alert"
+      },
+      "tire_pressure_front_right": {
+        "default": "mdi:car-tire-alert"
+      },
+      "tire_pressure_rear_left": {
+        "default": "mdi:car-tire-alert"
+      },
+      "tire_pressure_rear_right": {
+        "default": "mdi:car-tire-alert"
+      }
+    }
+  }
+}

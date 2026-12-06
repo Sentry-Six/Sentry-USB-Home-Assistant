@@ -1,0 +1,160 @@
+# Sentry USB for Home Assistant
+
+A Home Assistant integration for Sentry USB, the Raspberry Pi that acts as a
+Tesla's dashcam drive, archives the footage to your NAS and reads the car's
+status over Bluetooth.
+
+The integration reads the device over your local network. Nothing goes
+through a cloud service.
+
+## What you get
+
+One device, **Sentry USB**, with these entities:
+
+| Entity | Type | Unit | Notes |
+| --- | --- | --- | --- |
+| Battery level | Sensor | % | |
+| Charge limit | Sensor | % | |
+| Charging state | Sensor | | Disconnected, Stopped, Starting, Charging, Complete, No power |
+| Range | Sensor | km | |
+| Charger power | Sensor | kW | |
+| Inside temperature | Sensor | °C | |
+| Outside temperature | Sensor | °C | |
+| Tire pressure front left, front right, rear left, rear right | Sensor | bar | |
+| Odometer | Sensor | km | |
+| Bluetooth link | Binary sensor | | Diagnostic. On while Sentry USB is connected to the car |
+| Car data last updated | Sensor | Time | Diagnostic |
+| Archive state | Sensor | | Diagnostic. Idle, Archiving, Failed |
+| Last archive | Sensor | Time | Diagnostic |
+| Storage free | Sensor | GB | Diagnostic |
+| Storage used | Sensor | % | Diagnostic |
+| Snapshots | Sensor | | Diagnostic |
+| Update available | Binary sensor | | Diagnostic |
+| Installed version | Sensor | | Diagnostic |
+
+Sentry USB reports metric values. Home Assistant converts them to the units
+you have chosen, for example miles, °F and psi.
+
+The car entities are created when car access (Bluetooth) is set up on your
+Sentry USB. Without it you get the entities about the device itself.
+
+### What is not included
+
+- **The car's location.** It is not part of the data the integration reads.
+- **Controls.** The integration only reads. It cannot lock, unlock, start
+  charging or change anything on the car or on Sentry USB.
+- **Footage.** Clips stay on Sentry USB and your NAS.
+
+## When the car is away
+
+Sentry USB is on your Wi-Fi only while the car is at home. Each time the car
+drives away, the entities become **Unavailable**, and they come back by
+themselves, usually within half a minute of the car returning. This is normal
+and needs no action.
+
+While the car is at home, Home Assistant asks Sentry USB for its status every
+30 seconds. The car values are the ones Sentry USB last read over Bluetooth;
+**Car data last updated** shows how old they are.
+
+## Requirements
+
+- A Sentry USB version that has the Home Assistant integration, with the
+  integration turned on in Sentry USB's Setup Wizard. It is on by default.
+- Home Assistant 2026.10 or newer.
+- Home Assistant and Sentry USB on the same network.
+
+## Installation
+
+Install with [HACS](https://www.hacs.xyz/) as a custom repository:
+
+1. In Home Assistant, open **HACS**.
+2. Open the menu in the top right corner and choose **Custom repositories**.
+3. Enter `https://github.com/Sentry-Six/Sentry-USB-Home-Assistant`, choose the
+   type **Integration** and select **Add**.
+4. Find **Sentry USB** in HACS, select **Download**, then restart Home
+   Assistant.
+
+To install by hand instead, copy the folder `custom_components/sentryusb`
+into the `custom_components` folder of your Home Assistant configuration and
+restart Home Assistant.
+
+## Setup
+
+With the car at home, Sentry USB appears by itself under
+**Settings → Devices & services → Discovered**. Select it and confirm.
+
+If it does not appear, select **Add integration**, search for **Sentry USB**
+and enter its address, for example `sentryusb.local`, or its IP address.
+
+### Signing in
+
+If your Sentry USB has a web login, Home Assistant asks for that username and
+password once.
+
+- Home Assistant sends them to your Sentry USB a single time. Sentry USB
+  answers with an access key, and Home Assistant saves that key. Your
+  password is not saved.
+- The key is read-only and only works for the Home Assistant integration. It
+  cannot be used to sign in to the Sentry USB web interface.
+- Changing your Sentry USB password cancels the key. Home Assistant then
+  asks you to sign in again.
+
+A Sentry USB without a web login needs no sign-in.
+
+## Troubleshooting
+
+**Sentry USB is not discovered.**
+Check that the car is at home and Sentry USB is on your Wi-Fi, and that the
+Home Assistant integration is turned on in Sentry USB's Setup Wizard. A Sentry
+USB with the integration turned off, or with an older software version, is
+not offered under Discovered. After turning it on, add it by address as
+described under Setup.
+
+**"The Home Assistant integration is turned off on this Sentry USB."**
+Turn the integration on in Sentry USB's Setup Wizard, then try again. If you
+turn it off after setup, the entities become unavailable and the Home
+Assistant log says that the integration is turned off. Turning it on again
+brings them back without signing in again.
+
+**"Failed to connect."**
+Sentry USB could not be reached at that address. Check that the car is at
+home and the address is correct.
+
+**"Invalid authentication."**
+The username or password is not the one of your Sentry USB web interface.
+Sentry USB limits repeated wrong attempts, so wait a little before trying
+again after several failures.
+
+**The entities are unavailable while the car is at home.**
+Open the Sentry USB web interface to check that the device is running. If
+your router gave it a new address, Home Assistant picks the new one up the
+next time Sentry USB announces itself, which it does each time it joins the
+Wi-Fi.
+
+**Car entities are missing.**
+They are created when car access is set up on Sentry USB. After you set it up,
+the integration reloads by itself and adds them.
+
+For anything else, download the diagnostics from the integration's page
+(the access key and the address are removed from the file) and open an issue
+at <https://github.com/Sentry-Six/Sentry-USB-Home-Assistant/issues>.
+
+## Removing the integration
+
+1. Open **Settings → Devices & services → Sentry USB**.
+2. Open the menu of the entry and select **Delete**.
+3. To remove the files as well, open HACS, find **Sentry USB** and select
+   **Remove**, then restart Home Assistant.
+
+## Development
+
+```sh
+python3.14 -m venv .venv
+.venv/bin/pip install -r requirements_test.txt
+.venv/bin/pytest
+.venv/bin/ruff check . && .venv/bin/ruff format --check .
+```
+
+## License
+
+[Apache License 2.0](LICENSE)

@@ -1,0 +1,327 @@
+"""Async client for the Sentry USB local integration API (version 1).
+
+This module deliberately has no Home Assistant imports. It only needs
+``aiohttp`` and ``yarl`` so that it can be moved into a standalone PyPI
+library later, as Home Assistant core requires.
+"""
+
+import asyncio
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from http import HTTPStatus
+import json
+from typing import Any, Self
+
+import aiohttp
+from yarl import URL
+
+API_VERSION = 1
+DEFAULT_PORT = 80
+DEFAULT_REQUEST_TIMEOUT = 10
+
+_API_BASE = "/api/integration/v1"
+_PATH_INFO = f"{_API_BASE}/info"
+_PATH_STATUS = f"{_API_BASE}/status"
+_PATH_PAIR = f"{_API_BASE}/pair"
+
+
+class SentryUsbError(Exception):
+    """Base class for all Sentry USB client errors."""
+
+
+class SentryUsbConnectionError(SentryUsbError):
+    """The device could not be reached."""
+
+
+class SentryUsbAuthenticationError(SentryUsbError):
+    """The device rejected the access key, or the username and password."""
+
+
+class SentryUsbIntegrationDisabledError(SentryUsbError):
+    """The Home Assistant integration is turned off on the device."""
+
+
+class SentryUsbNoLoginError(SentryUsbError):
+    """The device has no web login, so there is nothing to sign in to."""
+
+
+class SentryUsbResponseError(SentryUsbError):
+    """The device answered with something this client does not understand."""
+
+
+def _as_str(value: Any) -> str | None:
+    """Return value when it is a non-empty string."""
+    return value if isinstance(value, str) and value else None
+
+
+def _as_bool(value: Any) -> bool | None:
+    """Return value when it is a boolean."""
+    return value if isinstance(value, bool) else None
+
+
+def _as_number(value: Any) -> float | None:
+    """Return value when it is a number, whole numbers staying whole."""
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return None
+    return value
+
+
+def _as_int(value: Any) -> int | None:
+    """Return value as an integer when it is a whole number."""
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return None
+    if isinstance(value, float) and not value.is_integer():
+        return None
+    return int(value)
+
+
+def _as_datetime(value: Any) -> datetime | None:
+    """Parse an RFC 3339 timestamp into an aware datetime."""
+    if not isinstance(value, str):
+        return None
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        return parsed.replace(tzinfo=UTC)
+    return parsed
+
+
+def _as_dict(value: Any) -> dict[str, Any]:
+    """Return value when it is a JSON object, an empty one otherwise."""
+    return value if isinstance(value, dict) else {}
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SentryUsbInfo:
+    """Answer of the ``info`` route, available without signing in."""
+
+    id: str
+    name: str
+    version: str | None
+    model: str | None
+    api: int | None
+    auth_required: bool
+    car_enabled: bool
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> Self:
+        """Build from the decoded JSON answer."""
+        if (device_id := _as_str(data.get("id"))) is None:
+            raise SentryUsbResponseError("The device did not report an id")
+        return cls(
+            id=device_id,
+            name=_as_str(data.get("name")) or "Sentry USB",
+            version=_as_str(data.get("version")),
+            model=_as_str(data.get("model")),
+            api=_as_int(data.get("api")),
+            auth_required=_as_bool(data.get("auth_required")) or False,
+            car_enabled=_as_bool(data.get("car_enabled")) or False,
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SentryUsbCarStatus:
+    """Car values the device last read over Bluetooth."""
+
+    enabled: bool
+    battery_level: float | None
+    charge_limit: float | None
+    charging_state: str | None
+    range_km: float | None
+    charger_power_kw: float | None
+    inside_temp_c: float | None
+    outside_temp_c: float | None
+    tire_pressure_fl_bar: float | None
+    tire_pressure_fr_bar: float | None
+    tire_pressure_rl_bar: float | None
+    tire_pressure_rr_bar: float | None
+    odometer_km: float | None
+    bluetooth_connected: bool | None
+    data_updated_at: datetime | None
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> Self:
+        """Build from the ``car`` object of the status answer."""
+        return cls(
+            enabled=_as_bool(data.get("enabled")) or False,
+            battery_level=_as_number(data.get("battery_level")),
+            charge_limit=_as_number(data.get("charge_limit")),
+            charging_state=_as_str(data.get("charging_state")),
+            range_km=_as_number(data.get("range_km")),
+            charger_power_kw=_as_number(data.get("charger_power_kw")),
+            inside_temp_c=_as_number(data.get("inside_temp_c")),
+            outside_temp_c=_as_number(data.get("outside_temp_c")),
+            tire_pressure_fl_bar=_as_number(data.get("tire_pressure_fl_bar")),
+            tire_pressure_fr_bar=_as_number(data.get("tire_pressure_fr_bar")),
+            tire_pressure_rl_bar=_as_number(data.get("tire_pressure_rl_bar")),
+            tire_pressure_rr_bar=_as_number(data.get("tire_pressure_rr_bar")),
+            odometer_km=_as_number(data.get("odometer_km")),
+            bluetooth_connected=_as_bool(data.get("bluetooth_connected")),
+            data_updated_at=_as_datetime(data.get("data_updated_at")),
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SentryUsbPiStatus:
+    """Health of the Sentry USB device itself."""
+
+    archive_state: str | None
+    last_archive_at: datetime | None
+    storage_free_gb: float | None
+    storage_used_percent: float | None
+    snapshot_count: int | None
+    update_available: bool | None
+    latest_version: str | None
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> Self:
+        """Build from the ``pi`` object of the status answer."""
+        return cls(
+            archive_state=_as_str(data.get("archive_state")),
+            last_archive_at=_as_datetime(data.get("last_archive_at")),
+            storage_free_gb=_as_number(data.get("storage_free_gb")),
+            storage_used_percent=_as_number(data.get("storage_used_percent")),
+            snapshot_count=_as_int(data.get("snapshot_count")),
+            update_available=_as_bool(data.get("update_available")),
+            latest_version=_as_str(data.get("latest_version")),
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SentryUsbStatus:
+    """Answer of the ``status`` route."""
+
+    id: str
+    version: str | None
+    updated_at: datetime | None
+    car: SentryUsbCarStatus
+    pi: SentryUsbPiStatus
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> Self:
+        """Build from the decoded JSON answer."""
+        if (device_id := _as_str(data.get("id"))) is None:
+            raise SentryUsbResponseError("The device did not report an id")
+        return cls(
+            id=device_id,
+            version=_as_str(data.get("version")),
+            updated_at=_as_datetime(data.get("updated_at")),
+            car=SentryUsbCarStatus.from_dict(_as_dict(data.get("car"))),
+            pi=SentryUsbPiStatus.from_dict(_as_dict(data.get("pi"))),
+        )
+
+
+class SentryUsbClient:
+    """Client for one Sentry USB device on the local network."""
+
+    def __init__(
+        self,
+        host: str,
+        port: int = DEFAULT_PORT,
+        *,
+        session: aiohttp.ClientSession,
+        access_key: str | None = None,
+        request_timeout: float = DEFAULT_REQUEST_TIMEOUT,
+    ) -> None:
+        """Initialize the client.
+
+        The session is passed in and never closed by the client.
+        """
+        self._host = host
+        self._port = port
+        self._session = session
+        self._access_key = access_key
+        self._request_timeout = request_timeout
+
+    async def get_info(self) -> SentryUsbInfo:
+        """Return what the device says about itself. Needs no sign-in."""
+        return SentryUsbInfo.from_dict(await self._request("GET", _PATH_INFO))
+
+    async def get_status(self) -> SentryUsbStatus:
+        """Return the current car and device status."""
+        headers = {}
+        if self._access_key:
+            headers["Authorization"] = f"Bearer {self._access_key}"
+        return SentryUsbStatus.from_dict(
+            await self._request("GET", _PATH_STATUS, headers=headers)
+        )
+
+    async def pair(self, username: str, password: str, client_name: str) -> str:
+        """Sign in with the device's web login and return a read-only access key.
+
+        The key is also kept on this client for later status requests. The
+        username and password are sent once and are not kept.
+        """
+        data = await self._request(
+            "POST",
+            _PATH_PAIR,
+            json_body={
+                "username": username,
+                "password": password,
+                "client_name": client_name,
+            },
+        )
+        if (access_key := _as_str(data.get("access_key"))) is None:
+            raise SentryUsbResponseError("The device did not return an access key")
+        self._access_key = access_key
+        return access_key
+
+    async def _request(
+        self,
+        method: str,
+        path: str,
+        *,
+        headers: dict[str, str] | None = None,
+        json_body: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """Send one request and return the decoded JSON object."""
+        try:
+            url = URL.build(scheme="http", host=self._host, port=self._port, path=path)
+        except (TypeError, ValueError) as err:
+            raise SentryUsbConnectionError(f"Invalid address: {err}") from err
+
+        try:
+            async with asyncio.timeout(self._request_timeout):
+                response = await self._session.request(
+                    method,
+                    url,
+                    headers={"Accept": "application/json", **(headers or {})},
+                    json=json_body,
+                )
+                status = response.status
+                # Reading the whole body also hands the connection back.
+                text = await response.text()
+        except TimeoutError as err:
+            raise SentryUsbConnectionError(
+                f"Timeout while talking to {self._host}"
+            ) from err
+        except (aiohttp.ClientError, OSError) as err:
+            raise SentryUsbConnectionError(
+                f"Error while talking to {self._host}: {err}"
+            ) from err
+
+        try:
+            data = json.loads(text)
+        except ValueError:
+            data = None
+
+        if status == HTTPStatus.OK:
+            if not isinstance(data, dict):
+                raise SentryUsbResponseError("The device did not answer with JSON")
+            return data
+
+        message = _as_str(_as_dict(data).get("error"))
+        if status == HTTPStatus.UNAUTHORIZED:
+            raise SentryUsbAuthenticationError(message or "Unauthorized")
+        # Every other error of the integration API is a JSON object with
+        # "error". Anything else was not sent by a Sentry USB integration API,
+        # for example a 404 page of some other web server.
+        if message is None:
+            raise SentryUsbResponseError(f"Unexpected answer (HTTP {status})")
+        if status == HTTPStatus.NOT_FOUND:
+            raise SentryUsbIntegrationDisabledError(message)
+        if status == HTTPStatus.CONFLICT:
+            raise SentryUsbNoLoginError(message)
+        raise SentryUsbResponseError(message)

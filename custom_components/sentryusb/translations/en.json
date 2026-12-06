@@ -18,7 +18,7 @@
       },
       "auth": {
         "title": "Sign in to Sentry USB",
-        "description": "{name} has a login. Sign in once with the username and password of its web interface. Home Assistant keeps a read-only access key, not your password.",
+        "description": "{name} has a login. Sign in once with the username and password of its web interface. Home Assistant keeps an access key for the integration, not your password.",
         "data": {
           "username": "Username",
           "password": "Password"
@@ -30,7 +30,7 @@
       },
       "reauth_confirm": {
         "title": "Sign in to Sentry USB again",
-        "description": "{name} rejected the access key Home Assistant holds for it. This happens after the Sentry USB password is changed. Sign in again with the username and password of its web interface. Home Assistant keeps a read-only access key, not your password.",
+        "description": "{name} rejected the access key Home Assistant holds for it. This happens after the Sentry USB password is changed. Sign in again with the username and password of its web interface. Home Assistant keeps an access key for the integration, not your password.",
         "data": {
           "username": "Username",
           "password": "Password"
@@ -64,6 +64,11 @@
       },
       "update_available": {
         "name": "Update available"
+      }
+    },
+    "button": {
+      "check_update": {
+        "name": "Check for updates"
       }
     },
     "sensor": {
@@ -141,6 +146,9 @@
     }
   },
   "exceptions": {
+    "check_update_failed": {
+      "message": "The update check did not work. {error}"
+    },
     "cannot_connect": {
       "message": "Sentry USB is not reachable. This is expected while the car is away from home. Details: {error}"
     },

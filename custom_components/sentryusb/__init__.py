@@ -5,7 +5,11 @@ from homeassistant.core import HomeAssistant
 
 from .coordinator import SentryUsbConfigEntry, SentryUsbCoordinator
 
-PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR, Platform.SENSOR]
+PLATFORMS: list[Platform] = [
+    Platform.BINARY_SENSOR,
+    Platform.BUTTON,
+    Platform.SENSOR,
+]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: SentryUsbConfigEntry) -> bool:

@@ -18,11 +18,14 @@ from yarl import URL
 API_VERSION = 1
 DEFAULT_PORT = 80
 DEFAULT_REQUEST_TIMEOUT = 10
+# The device asks GitHub before it answers an update check.
+CHECK_UPDATE_TIMEOUT = 40
 
 _API_BASE = "/api/integration/v1"
 _PATH_INFO = f"{_API_BASE}/info"
 _PATH_STATUS = f"{_API_BASE}/status"
 _PATH_PAIR = f"{_API_BASE}/pair"
+_PATH_CHECK_UPDATE = f"{_API_BASE}/check-update"
 
 
 class SentryUsbError(Exception):
@@ -274,15 +277,12 @@ class SentryUsbClient:
 
     async def get_status(self) -> SentryUsbStatus:
         """Return the current car and device status."""
-        headers = {}
-        if self._access_key:
-            headers["Authorization"] = f"Bearer {self._access_key}"
         return SentryUsbStatus.from_dict(
-            await self._request("GET", _PATH_STATUS, headers=headers)
+            await self._request("GET", _PATH_STATUS, headers=self._auth_headers())
         )
 
     async def pair(self, username: str, password: str, client_name: str) -> str:
-        """Sign in with the device's web login and return a read-only access key.
+        """Sign in with the device's web login and return an access key.
 
         The key is also kept on this client for later status requests. The
         username and password are sent once and are not kept.
@@ -301,6 +301,24 @@ class SentryUsbClient:
         self._access_key = access_key
         return access_key
 
+    async def check_update(self) -> None:
+        """Ask the device to check for a new Sentry USB release now.
+
+        The device installs nothing. What it found is in the next status.
+        """
+        await self._request(
+            "POST",
+            _PATH_CHECK_UPDATE,
+            headers=self._auth_headers(),
+            request_timeout=CHECK_UPDATE_TIMEOUT,
+        )
+
+    def _auth_headers(self) -> dict[str, str]:
+        """Return the access key header, empty for a device without a login."""
+        if self._access_key:
+            return {"Authorization": f"Bearer {self._access_key}"}
+        return {}
+
     async def _request(
         self,
         method: str,
@@ -308,6 +326,7 @@ class SentryUsbClient:
         *,
         headers: dict[str, str] | None = None,
         json_body: dict[str, Any] | None = None,
+        request_timeout: float | None = None,
     ) -> dict[str, Any]:
         """Send one request and return the decoded JSON object."""
         try:
@@ -316,7 +335,7 @@ class SentryUsbClient:
             raise SentryUsbConnectionError(f"Invalid address: {err}") from err
 
         try:
-            async with asyncio.timeout(self._request_timeout):
+            async with asyncio.timeout(request_timeout or self._request_timeout):
                 response = await self._session.request(
                     method,
                     url,

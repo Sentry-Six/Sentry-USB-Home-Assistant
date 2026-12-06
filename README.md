@@ -29,7 +29,8 @@ One device, **Sentry USB**, with these entities:
 | Storage free | Sensor | GB | Diagnostic |
 | Storage used | Sensor | % | Diagnostic |
 | Snapshots | Sensor | | Diagnostic |
-| Update available | Binary sensor | | Diagnostic |
+| Update available | Binary sensor | | Diagnostic. The result of Sentry USB's last update check |
+| Check for updates | Button | | Diagnostic. Asks Sentry USB to check for a new release now |
 | Installed version | Sensor | | Diagnostic |
 
 Distances, temperatures and tire pressures are shown in the units you chose
@@ -43,8 +44,10 @@ Sentry USB. Without it you get the entities about the device itself.
 ### What is not included
 
 - **The car's location.** It is not part of the data the integration reads.
-- **Controls.** The integration only reads. It cannot lock, unlock, start
-  charging or change anything on the car or on Sentry USB.
+- **Controls.** The integration cannot lock, unlock, start charging or change
+  anything on the car or on Sentry USB. Besides reading, the one thing it
+  does is ask Sentry USB to check for a new release when you press
+  **Check for updates**. That installs nothing.
 - **Footage.** Clips stay on Sentry USB and your NAS.
 
 ## When the car is away
@@ -57,6 +60,13 @@ and needs no action.
 While the car is at home, Home Assistant asks Sentry USB for its status every
 30 seconds. The car values are the ones Sentry USB last read over Bluetooth;
 **Car data last updated** shows how old they are.
+
+## Updates
+
+**Update available** shows the result of Sentry USB's last update check. How
+often Sentry USB checks by itself is set in its own settings, under Update
+Preferences. Press **Check for updates** to have it check now. Updates are
+installed from the Sentry USB web interface.
 
 ## Requirements
 
@@ -96,8 +106,9 @@ password once.
 - Home Assistant sends them to your Sentry USB a single time. Sentry USB
   answers with an access key, and Home Assistant saves that key. Your
   password is not saved.
-- The key is read-only and only works for the Home Assistant integration. It
-  cannot be used to sign in to the Sentry USB web interface.
+- The key only works for the Home Assistant integration: it reads the status
+  and can ask Sentry USB to check for updates. It cannot be used to sign in
+  to the Sentry USB web interface.
 - Changing your Sentry USB password cancels the key. Home Assistant then
   asks you to sign in again.
 

@@ -109,6 +109,22 @@ async def test_get_status(
     assert aioclient_mock.mock_calls[0][3]["Authorization"] == f"Bearer {ACCESS_KEY}"
 
 
+async def test_check_update(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """The update check is a POST with the key, or without one when there is none."""
+    url = f"{STATUS_URL.removesuffix('/status')}/check-update"
+    aioclient_mock.post(url, json={"update_available": False})
+
+    await client(hass, access_key=ACCESS_KEY).check_update()
+    method, called, _, headers = aioclient_mock.mock_calls[0]
+    assert (method, str(called)) == ("POST", url)
+    assert headers["Authorization"] == f"Bearer {ACCESS_KEY}"
+
+    await client(hass).check_update()
+    assert "Authorization" not in aioclient_mock.mock_calls[1][3]
+
+
 async def test_pair(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
     """Pairing returns the key and uses it for later status requests."""
     aioclient_mock.post(PAIR_URL, json={"access_key": ACCESS_KEY})

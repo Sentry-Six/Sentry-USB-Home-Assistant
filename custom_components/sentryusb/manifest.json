@@ -8,6 +8,6 @@
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/Sentry-Six/Sentry-USB-Home-Assistant/issues",
   "requirements": [],
-  "version": "2026.49.2",
+  "version": "2026.50.1",
   "zeroconf": ["_sentryusb._tcp.local."]
 }

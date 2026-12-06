@@ -165,7 +165,7 @@ async def test_zeroconf_with_login(
         ({"status": 401, "json": {"error": "Wrong password"}}, "invalid_auth"),
         ({"status": 401, "text": "Unauthorized"}, "invalid_auth"),
         ({"status": 404, "json": DISABLED_BODY}, "integration_disabled"),
-        ({"status": 429, "json": {"error": "Locked out"}}, "unknown"),
+        ({"status": 429, "json": {"error": "Locked out"}}, "too_many_attempts"),
         ({"status": 200, "json": {"unexpected": True}}, "unknown"),
         ({"exc": ClientConnectionError()}, "cannot_connect"),
         ({"exc": TimeoutError()}, "cannot_connect"),

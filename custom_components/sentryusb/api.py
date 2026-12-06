@@ -45,6 +45,10 @@ class SentryUsbNoLoginError(SentryUsbError):
     """The device has no web login, so there is nothing to sign in to."""
 
 
+class SentryUsbRateLimitedError(SentryUsbError):
+    """Too many failed sign-ins from this address; the device is locked for a while."""
+
+
 class SentryUsbResponseError(SentryUsbError):
     """The device answered with something this client does not understand."""
 
@@ -324,4 +328,6 @@ class SentryUsbClient:
             raise SentryUsbIntegrationDisabledError(message)
         if status == HTTPStatus.CONFLICT:
             raise SentryUsbNoLoginError(message)
+        if status == HTTPStatus.TOO_MANY_REQUESTS:
+            raise SentryUsbRateLimitedError(message)
         raise SentryUsbResponseError(message)

@@ -34,6 +34,7 @@ from .api import (
     SentryUsbInfo,
     SentryUsbIntegrationDisabledError,
     SentryUsbNoLoginError,
+    SentryUsbRateLimitedError,
 )
 from .const import CLIENT_NAME, DOMAIN, LOGGER
 
@@ -131,6 +132,8 @@ class SentryUsbConfigFlow(ConfigFlow, domain=DOMAIN):
             return True, None
         except SentryUsbAuthenticationError:
             errors["base"] = "invalid_auth"
+        except SentryUsbRateLimitedError:
+            errors["base"] = "too_many_attempts"
         except SentryUsbIntegrationDisabledError:
             errors["base"] = "integration_disabled"
         except SentryUsbConnectionError:

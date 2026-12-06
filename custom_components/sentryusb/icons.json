@@ -15,6 +15,7 @@
       "charging_state": {
         "default": "mdi:ev-station",
         "state": {
+          "calibrating": "mdi:battery-sync",
           "charging": "mdi:battery-charging",
           "complete": "mdi:battery-check",
           "disconnected": "mdi:power-plug-off-outline",

@@ -14,6 +14,7 @@ from custom_components.sentryusb.api import (
     SentryUsbInfo,
     SentryUsbIntegrationDisabledError,
     SentryUsbNoLoginError,
+    SentryUsbRateLimitedError,
     SentryUsbResponseError,
     SentryUsbStatus,
 )
@@ -131,6 +132,7 @@ async def test_pair(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) ->
         ({"status": 404, "text": "Not Found"}, SentryUsbResponseError),
         ({"status": 404, "json": ["error"]}, SentryUsbResponseError),
         ({"status": 409, "json": {"error": "No login"}}, SentryUsbNoLoginError),
+        ({"status": 429, "json": {"error": "Locked"}}, SentryUsbRateLimitedError),
         ({"status": 500, "json": {"error": "Boom"}}, SentryUsbResponseError),
         ({"status": 200, "text": "not json"}, SentryUsbResponseError),
         ({"status": 200, "json": [1, 2]}, SentryUsbResponseError),

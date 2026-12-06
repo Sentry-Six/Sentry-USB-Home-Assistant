@@ -224,6 +224,12 @@ async def test_sensors_with_missing_sections(
             "no_power",
             "failed",
         ),
+        (
+            {"charging_state": "calibrating"},
+            {"archive_state": "archiving"},
+            "calibrating",
+            "archiving",
+        ),
         # The device's own "unknown" is Home Assistant's unknown state.
         (
             {"charging_state": "unknown"},

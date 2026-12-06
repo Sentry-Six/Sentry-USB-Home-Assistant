@@ -25,6 +25,7 @@ CHARGING_STATES: Final = [
     "charging",
     "complete",
     "no_power",
+    "calibrating",
 ]
 
 # Values of ``pi.archive_state``; anything else is shown as unknown.

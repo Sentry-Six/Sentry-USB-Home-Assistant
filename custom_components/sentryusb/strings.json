@@ -45,6 +45,7 @@
       "cannot_connect": "Failed to connect. Check that the car is at home and that Sentry USB is on your Wi-Fi.",
       "integration_disabled": "The Home Assistant integration is turned off on this Sentry USB. Turn it on in Sentry USB's Setup Wizard, then try again.",
       "invalid_auth": "Invalid authentication",
+      "too_many_attempts": "Too many failed sign-in attempts. Wait a few minutes, then try again.",
       "unknown": "Unexpected error"
     },
     "abort": {
@@ -89,6 +90,7 @@
       "charging_state": {
         "name": "Charging state",
         "state": {
+          "calibrating": "Calibrating",
           "charging": "Charging",
           "complete": "Complete",
           "disconnected": "Disconnected",

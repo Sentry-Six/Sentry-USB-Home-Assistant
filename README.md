@@ -15,7 +15,7 @@ One device, **Sentry USB**, with these entities:
 | --- | --- | --- | --- |
 | Battery level | Sensor | % | |
 | Charge limit | Sensor | % | |
-| Charging state | Sensor | | Disconnected, Stopped, Starting, Charging, Complete, No power |
+| Charging state | Sensor | | Disconnected, Stopped, Starting, Charging, Complete, No power, Calibrating |
 | Range | Sensor | km | |
 | Charger power | Sensor | kW | |
 | Inside temperature | Sensor | °C | |
@@ -60,6 +60,8 @@ While the car is at home, Home Assistant asks Sentry USB for its status every
 
 - A Sentry USB version that has the Home Assistant integration, with the
   integration turned on in Sentry USB's Setup Wizard. It is on by default.
+  Home Assistant support is in testing and arrives in an upcoming Sentry USB
+  release; versions up to v2026.49.4 do not have it.
 - Home Assistant 2026.10 or newer.
 - Home Assistant and Sentry USB on the same network.
 
@@ -122,8 +124,10 @@ home and the address is correct.
 
 **"Invalid authentication."**
 The username or password is not the one of your Sentry USB web interface.
-Sentry USB limits repeated wrong attempts, so wait a little before trying
-again after several failures.
+
+**"Too many failed sign-in attempts."**
+Sentry USB locks sign-in for a few minutes after several wrong attempts, the
+same as its web interface. Wait a few minutes, then try again.
 
 **The entities are unavailable while the car is at home.**
 Open the Sentry USB web interface to check that the device is running. If

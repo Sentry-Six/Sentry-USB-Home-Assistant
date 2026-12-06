@@ -43,7 +43,7 @@
     },
     "error": {
       "cannot_connect": "Failed to connect. Check that the car is at home and that Sentry USB is on your Wi-Fi.",
-      "integration_disabled": "The Home Assistant integration is turned off on this Sentry USB. Turn it on in Sentry USB's Setup Wizard, then try again.",
+      "integration_disabled": "The Home Assistant integration is turned off on this Sentry USB. Turn it on in Sentry USB under Settings › Integrations, then try again.",
       "invalid_auth": "Invalid authentication",
       "too_many_attempts": "Too many failed sign-in attempts. Wait a few minutes, then try again.",
       "unknown": "Unexpected error"
@@ -153,7 +153,7 @@
       "message": "Sentry USB is not reachable. This is expected while the car is away from home. Details: {error}"
     },
     "integration_disabled": {
-      "message": "The Home Assistant integration is turned off on this Sentry USB. Turn it on in Sentry USB's Setup Wizard."
+      "message": "The Home Assistant integration is turned off on this Sentry USB. Turn it on in Sentry USB under Settings › Integrations."
     },
     "invalid_auth": {
       "message": "Sentry USB rejected the access key. Sign in again."

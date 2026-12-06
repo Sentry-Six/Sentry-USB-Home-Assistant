@@ -2,9 +2,10 @@
 
 from typing import Any
 
+from freezegun.api import FrozenDateTimeFactory
 import pytest
 
-from custom_components.sentryusb.const import CHARGING_STATES
+from custom_components.sentryusb.const import CHARGING_STATES, SCAN_INTERVAL
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
 from homeassistant.const import (
     ATTR_DEVICE_CLASS,
@@ -21,10 +22,13 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util.unit_system import US_CUSTOMARY_SYSTEM
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_fire_time_changed,
+)
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
-from . import DEVICE_ID, info_response, setup_integration, status_response
+from . import DEVICE_ID, STATUS_URL, info_response, setup_integration, status_response
 
 DIAGNOSTIC = EntityCategory.DIAGNOSTIC
 MEASUREMENT = SensorStateClass.MEASUREMENT
@@ -338,3 +342,173 @@ async def test_units_follow_the_unit_system(
         UnitOfTemperature.FAHRENHEIT
     )
     assert float(temperature.state) == pytest.approx(39.2)
+
+
+ODOMETER = "sensor.sentry_usb_odometer"
+RANGE = "sensor.sentry_usb_range"
+PRESSURE = "sensor.sentry_usb_tire_pressure_front_left"
+TEMPERATURE = "sensor.sentry_usb_outside_temperature"
+
+
+def unit_of(hass: HomeAssistant, entity: str) -> str:
+    """Return the unit the sensor is shown in."""
+    return hass.states.get(entity).attributes[ATTR_UNIT_OF_MEASUREMENT]
+
+
+async def poll(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    aioclient_mock: AiohttpClientMocker,
+    status: dict[str, Any],
+) -> None:
+    """Let the next poll get the given status."""
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(STATUS_URL, json=status)
+    freezer.tick(SCAN_INTERVAL)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+
+async def test_units_follow_the_device(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """The units chosen on the device win over the unit system."""
+    await setup_integration(
+        hass,
+        mock_config_entry,
+        aioclient_mock,
+        status=status_response(
+            units={"temperature": "f", "distance": "mi", "pressure": "psi"}
+        ),
+    )
+
+    assert unit_of(hass, ODOMETER) == UnitOfLength.MILES
+    assert float(hass.states.get(ODOMETER).state) == pytest.approx(29958.6, abs=0.1)
+    assert unit_of(hass, RANGE) == UnitOfLength.MILES
+    assert unit_of(hass, PRESSURE) == UnitOfPressure.PSI
+    assert float(hass.states.get(PRESSURE).state) == pytest.approx(42.06, abs=0.01)
+    assert unit_of(hass, TEMPERATURE) == UnitOfTemperature.FAHRENHEIT
+    assert float(hass.states.get(TEMPERATURE).state) == pytest.approx(39.2)
+    # Values without a choice on the device are untouched.
+    assert unit_of(hass, "sensor.sentry_usb_charger_power") == UnitOfPower.KILO_WATT
+
+
+async def test_device_units_can_be_mixed(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """Each unit is followed on its own, also against a US unit system."""
+    hass.config.units = US_CUSTOMARY_SYSTEM
+    await setup_integration(
+        hass,
+        mock_config_entry,
+        aioclient_mock,
+        status=status_response(
+            units={"temperature": "c", "distance": "km", "pressure": "psi"}
+        ),
+    )
+
+    assert unit_of(hass, ODOMETER) == UnitOfLength.KILOMETERS
+    assert unit_of(hass, PRESSURE) == UnitOfPressure.PSI
+    assert unit_of(hass, TEMPERATURE) == UnitOfTemperature.CELSIUS
+    assert float(hass.states.get(TEMPERATURE).state) == pytest.approx(4.0)
+
+
+async def test_a_unit_change_on_the_device_is_followed(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """Sensors that already exist switch when the device's choice changes."""
+    # A device that does not say its units: the unit system decides.
+    await setup_integration(hass, mock_config_entry, aioclient_mock)
+    assert unit_of(hass, PRESSURE) == UnitOfPressure.BAR
+    assert unit_of(hass, ODOMETER) == UnitOfLength.KILOMETERS
+
+    await poll(
+        hass,
+        freezer,
+        aioclient_mock,
+        status_response(
+            units={"temperature": "c", "distance": "km", "pressure": "psi"}
+        ),
+    )
+    assert unit_of(hass, PRESSURE) == UnitOfPressure.PSI
+    assert float(hass.states.get(PRESSURE).state) == pytest.approx(42.06, abs=0.01)
+    assert unit_of(hass, ODOMETER) == UnitOfLength.KILOMETERS
+    assert unit_of(hass, TEMPERATURE) == UnitOfTemperature.CELSIUS
+    private = entity_registry.async_get(PRESSURE).options["sensor.private"]
+    assert private["suggested_unit_of_measurement"] == UnitOfPressure.PSI
+
+    await poll(
+        hass,
+        freezer,
+        aioclient_mock,
+        status_response(
+            units={"temperature": "f", "distance": "mi", "pressure": "bar"}
+        ),
+    )
+    assert unit_of(hass, PRESSURE) == UnitOfPressure.BAR
+    assert unit_of(hass, ODOMETER) == UnitOfLength.MILES
+    assert unit_of(hass, TEMPERATURE) == UnitOfTemperature.FAHRENHEIT
+
+
+async def test_a_unit_picked_in_home_assistant_wins(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """The user's own unit for an entity is kept over the device's choice."""
+    await setup_integration(
+        hass,
+        mock_config_entry,
+        aioclient_mock,
+        status=status_response(
+            units={"temperature": "c", "distance": "km", "pressure": "psi"}
+        ),
+    )
+    entity_registry.async_update_entity_options(
+        PRESSURE, "sensor", {"unit_of_measurement": UnitOfPressure.KPA}
+    )
+    await hass.async_block_till_done()
+    assert unit_of(hass, PRESSURE) == UnitOfPressure.KPA
+
+    await poll(
+        hass,
+        freezer,
+        aioclient_mock,
+        status_response(
+            units={"temperature": "c", "distance": "km", "pressure": "bar"}
+        ),
+    )
+    assert unit_of(hass, PRESSURE) == UnitOfPressure.KPA
+    # A sensor the user left alone still follows the device.
+    assert unit_of(hass, "sensor.sentry_usb_tire_pressure_rear_left") == (
+        UnitOfPressure.BAR
+    )
+
+
+async def test_unknown_device_units_are_ignored(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """A unit this version does not know leaves the unit system in charge."""
+    await setup_integration(
+        hass,
+        mock_config_entry,
+        aioclient_mock,
+        status=status_response(
+            units={"temperature": "k", "distance": 5, "pressure": "kpa"}
+        ),
+    )
+    assert unit_of(hass, ODOMETER) == UnitOfLength.KILOMETERS
+    assert unit_of(hass, PRESSURE) == UnitOfPressure.BAR
+    assert unit_of(hass, TEMPERATURE) == UnitOfTemperature.CELSIUS

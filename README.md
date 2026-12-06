@@ -32,8 +32,10 @@ One device, **Sentry USB**, with these entities:
 | Update available | Binary sensor | | Diagnostic |
 | Installed version | Sensor | | Diagnostic |
 
-Sentry USB reports metric values. Home Assistant converts them to the units
-you have chosen, for example miles, °F and psi.
+Distances, temperatures and tire pressures are shown in the units you chose
+in Sentry USB's settings, for example miles, °F and psi, and follow a later
+change there. To use a different unit for one entity, pick it in that
+entity's settings in Home Assistant; your choice there is kept.
 
 The car entities are created when car access (Bluetooth) is set up on your
 Sentry USB. Without it you get the entities about the device itself.

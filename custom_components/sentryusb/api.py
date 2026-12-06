@@ -125,6 +125,33 @@ class SentryUsbInfo:
         )
 
 
+def _as_choice(value: Any, choices: tuple[str, ...]) -> str | None:
+    """Return value when it is one of the choices."""
+    return value if isinstance(value, str) and value in choices else None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SentryUsbUnits:
+    """Display units chosen in the device's settings.
+
+    The status values are always metric. These say how the owner likes to
+    see them. None means the device did not say.
+    """
+
+    temperature: str | None
+    distance: str | None
+    pressure: str | None
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> Self:
+        """Build from the ``units`` object of the status answer."""
+        return cls(
+            temperature=_as_choice(data.get("temperature"), ("c", "f")),
+            distance=_as_choice(data.get("distance"), ("km", "mi")),
+            pressure=_as_choice(data.get("pressure"), ("bar", "psi")),
+        )
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SentryUsbCarStatus:
     """Car values the device last read over Bluetooth."""
@@ -200,6 +227,7 @@ class SentryUsbStatus:
     id: str
     version: str | None
     updated_at: datetime | None
+    units: SentryUsbUnits
     car: SentryUsbCarStatus
     pi: SentryUsbPiStatus
 
@@ -212,6 +240,7 @@ class SentryUsbStatus:
             id=device_id,
             version=_as_str(data.get("version")),
             updated_at=_as_datetime(data.get("updated_at")),
+            units=SentryUsbUnits.from_dict(_as_dict(data.get("units"))),
             car=SentryUsbCarStatus.from_dict(_as_dict(data.get("car"))),
             pi=SentryUsbPiStatus.from_dict(_as_dict(data.get("pi"))),
         )

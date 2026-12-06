@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from homeassistant.components.sensor import (
+    DOMAIN as SENSOR_DOMAIN,
     SensorDeviceClass,
     SensorEntity,
     SensorEntityDescription,
@@ -19,13 +20,14 @@ from homeassistant.const import (
     UnitOfPressure,
     UnitOfTemperature,
 )
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.typing import StateType
 
 from .api import SentryUsbStatus
 from .const import ARCHIVE_STATES, CHARGING_STATES
-from .coordinator import SentryUsbConfigEntry
+from .coordinator import SentryUsbConfigEntry, SentryUsbCoordinator
 from .entity import SentryUsbEntity
 
 # The coordinator fetches the data, so updates need no limit.
@@ -37,6 +39,9 @@ class SentryUsbSensorEntityDescription(SensorEntityDescription):
     """Describes a Sentry USB sensor."""
 
     value_fn: Callable[[SentryUsbStatus], StateType | datetime]
+    # "temperature", "distance" or "pressure" for a value whose display unit
+    # is chosen in the device's settings; see DEVICE_UNITS.
+    unit_kind: str | None = None
 
 
 def _known_state(value: str | None, options: list[str]) -> str | None:
@@ -44,8 +49,24 @@ def _known_state(value: str | None, options: list[str]) -> str | None:
     return value if value in options else None
 
 
+# What the device calls its display units, as Home Assistant units.
+DEVICE_UNITS: dict[str, dict[str, str]] = {
+    "temperature": {
+        "c": UnitOfTemperature.CELSIUS,
+        "f": UnitOfTemperature.FAHRENHEIT,
+    },
+    "distance": {"km": UnitOfLength.KILOMETERS, "mi": UnitOfLength.MILES},
+    "pressure": {"bar": UnitOfPressure.BAR, "psi": UnitOfPressure.PSI},
+}
+
+# Where Home Assistant keeps the unit an integration suggests for a sensor.
+_PRIVATE_OPTIONS = f"{SENSOR_DOMAIN}.private"
+_SUGGESTED_UNIT = "suggested_unit_of_measurement"
+
 # The device reports metric values. They are published with their native
-# units so Home Assistant converts them to the user's unit system.
+# units and Home Assistant converts them: to the display unit chosen in the
+# device's settings when the device says which, to the user's unit system
+# otherwise.
 CAR_SENSORS: tuple[SentryUsbSensorEntityDescription, ...] = (
     SentryUsbSensorEntityDescription(
         key="battery_level",
@@ -78,6 +99,7 @@ CAR_SENSORS: tuple[SentryUsbSensorEntityDescription, ...] = (
         translation_key="range",
         device_class=SensorDeviceClass.DISTANCE,
         native_unit_of_measurement=UnitOfLength.KILOMETERS,
+        unit_kind="distance",
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=0,
         value_fn=lambda status: status.car.range_km,
@@ -96,6 +118,7 @@ CAR_SENSORS: tuple[SentryUsbSensorEntityDescription, ...] = (
         translation_key="inside_temperature",
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        unit_kind="temperature",
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=1,
         value_fn=lambda status: status.car.inside_temp_c,
@@ -105,6 +128,7 @@ CAR_SENSORS: tuple[SentryUsbSensorEntityDescription, ...] = (
         translation_key="outside_temperature",
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        unit_kind="temperature",
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=1,
         value_fn=lambda status: status.car.outside_temp_c,
@@ -114,6 +138,7 @@ CAR_SENSORS: tuple[SentryUsbSensorEntityDescription, ...] = (
         translation_key="tire_pressure_front_left",
         device_class=SensorDeviceClass.PRESSURE,
         native_unit_of_measurement=UnitOfPressure.BAR,
+        unit_kind="pressure",
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=1,
         value_fn=lambda status: status.car.tire_pressure_fl_bar,
@@ -123,6 +148,7 @@ CAR_SENSORS: tuple[SentryUsbSensorEntityDescription, ...] = (
         translation_key="tire_pressure_front_right",
         device_class=SensorDeviceClass.PRESSURE,
         native_unit_of_measurement=UnitOfPressure.BAR,
+        unit_kind="pressure",
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=1,
         value_fn=lambda status: status.car.tire_pressure_fr_bar,
@@ -132,6 +158,7 @@ CAR_SENSORS: tuple[SentryUsbSensorEntityDescription, ...] = (
         translation_key="tire_pressure_rear_left",
         device_class=SensorDeviceClass.PRESSURE,
         native_unit_of_measurement=UnitOfPressure.BAR,
+        unit_kind="pressure",
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=1,
         value_fn=lambda status: status.car.tire_pressure_rl_bar,
@@ -141,6 +168,7 @@ CAR_SENSORS: tuple[SentryUsbSensorEntityDescription, ...] = (
         translation_key="tire_pressure_rear_right",
         device_class=SensorDeviceClass.PRESSURE,
         native_unit_of_measurement=UnitOfPressure.BAR,
+        unit_kind="pressure",
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=1,
         value_fn=lambda status: status.car.tire_pressure_rr_bar,
@@ -150,6 +178,7 @@ CAR_SENSORS: tuple[SentryUsbSensorEntityDescription, ...] = (
         translation_key="odometer",
         device_class=SensorDeviceClass.DISTANCE,
         native_unit_of_measurement=UnitOfLength.KILOMETERS,
+        unit_kind="distance",
         state_class=SensorStateClass.TOTAL_INCREASING,
         suggested_display_precision=0,
         value_fn=lambda status: status.car.odometer_km,
@@ -233,6 +262,56 @@ class SentryUsbSensor(SentryUsbEntity, SensorEntity):
     """A Sentry USB sensor."""
 
     entity_description: SentryUsbSensorEntityDescription
+
+    def __init__(
+        self,
+        coordinator: SentryUsbCoordinator,
+        description: SentryUsbSensorEntityDescription,
+    ) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator, description)
+        # Used by Home Assistant the first time it sees the sensor.
+        if (unit := self._device_unit()) is not None:
+            self._attr_suggested_unit_of_measurement = unit
+
+    def _device_unit(self) -> str | None:
+        """Return the display unit chosen on the device for this sensor."""
+        if (kind := self.entity_description.unit_kind) is None:
+            return None
+        chosen = getattr(self.coordinator.data.units, kind)
+        return DEVICE_UNITS[kind].get(chosen)
+
+    @callback
+    def _follow_device_unit(self) -> None:
+        """Show the value in the unit chosen on the device.
+
+        Home Assistant stores an integration's suggested unit once, when the
+        sensor is first registered. This keeps that stored unit equal to the
+        device's choice, so a sensor that already exists, or a later change
+        on the device, is followed as well. A unit the user picked for the
+        entity in Home Assistant is stored elsewhere and still wins.
+        """
+        if (unit := self._device_unit()) is None or self.registry_entry is None:
+            return
+        private = dict(self.registry_entry.options.get(_PRIVATE_OPTIONS, {}))
+        if private.get(_SUGGESTED_UNIT) == unit:
+            return
+        self._attr_suggested_unit_of_measurement = unit
+        private[_SUGGESTED_UNIT] = unit
+        er.async_get(self.hass).async_update_entity_options(
+            self.entity_id, _PRIVATE_OPTIONS, private
+        )
+
+    async def async_added_to_hass(self) -> None:
+        """Follow the device's unit once the sensor is registered."""
+        await super().async_added_to_hass()
+        self._follow_device_unit()
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        """Follow a unit change on the device, then publish the new value."""
+        self._follow_device_unit()
+        super()._handle_coordinator_update()
 
     @property
     def native_value(self) -> StateType | datetime:

@@ -60,10 +60,8 @@ While the car is at home, Home Assistant asks Sentry USB for its status every
 
 ## Requirements
 
-- A Sentry USB version that has the Home Assistant integration, with the
-  integration turned on in Sentry USB's Setup Wizard. It is on by default.
-  Home Assistant support is in testing and arrives in an upcoming Sentry USB
-  release; versions up to v2026.49.4 do not have it.
+- Sentry USB v2026.49.5 or newer, with the Home Assistant integration turned
+  on in Sentry USB's Setup Wizard. It is on by default.
 - Home Assistant 2026.10 or newer.
 - Home Assistant and Sentry USB on the same network.
 
@@ -110,8 +108,8 @@ A Sentry USB without a web login needs no sign-in.
 **Sentry USB is not discovered.**
 Check that the car is at home and Sentry USB is on your Wi-Fi, and that the
 Home Assistant integration is turned on in Sentry USB's Setup Wizard. A Sentry
-USB with the integration turned off, or with an older software version, is
-not offered under Discovered. After turning it on, add it by address as
+USB with the integration turned off, or with a version older than v2026.49.5,
+is not offered under Discovered. After turning it on, add it by address as
 described under Setup.
 
 **"The Home Assistant integration is turned off on this Sentry USB."**

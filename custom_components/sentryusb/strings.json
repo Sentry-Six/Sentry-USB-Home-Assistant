@@ -71,6 +71,24 @@
         "name": "Check for updates"
       }
     },
+    "climate": {
+      "climate": {
+        "name": "Climate"
+      }
+    },
+    "cover": {
+      "charge_port": {
+        "name": "Charge port"
+      }
+    },
+    "number": {
+      "charge_limit": {
+        "name": "Charge limit"
+      },
+      "charging_current": {
+        "name": "Charging current"
+      }
+    },
     "sensor": {
       "archive_state": {
         "name": "Archive state",
@@ -143,14 +161,28 @@
       "tire_pressure_rear_right": {
         "name": "Tire pressure rear right"
       }
+    },
+    "switch": {
+      "charging": {
+        "name": "Charging"
+      },
+      "sentry_mode": {
+        "name": "Sentry Mode"
+      }
     }
   },
   "exceptions": {
+    "cannot_connect": {
+      "message": "Sentry USB is not reachable. This is expected while the car is away from home. Details: {error}"
+    },
     "check_update_failed": {
       "message": "The update check did not work. {error}"
     },
-    "cannot_connect": {
-      "message": "Sentry USB is not reachable. This is expected while the car is away from home. Details: {error}"
+    "command_failed": {
+      "message": "The car did not take the command. {error}"
+    },
+    "command_not_allowed": {
+      "message": "This control is turned off for Home Assistant on this Sentry USB. Turn it on in Sentry USB under Settings › Integrations."
     },
     "integration_disabled": {
       "message": "The Home Assistant integration is turned off on this Sentry USB. Turn it on in Sentry USB under Settings › Integrations."

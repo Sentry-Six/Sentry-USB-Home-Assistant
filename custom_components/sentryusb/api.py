@@ -20,12 +20,15 @@ DEFAULT_PORT = 80
 DEFAULT_REQUEST_TIMEOUT = 10
 # The device asks GitHub before it answers an update check.
 CHECK_UPDATE_TIMEOUT = 40
+# A command goes to the car over Bluetooth, and a sleeping car is woken first.
+COMMAND_TIMEOUT = 60
 
 _API_BASE = "/api/integration/v1"
 _PATH_INFO = f"{_API_BASE}/info"
 _PATH_STATUS = f"{_API_BASE}/status"
 _PATH_PAIR = f"{_API_BASE}/pair"
 _PATH_CHECK_UPDATE = f"{_API_BASE}/check-update"
+_PATH_COMMAND = f"{_API_BASE}/command"
 
 
 class SentryUsbError(Exception):
@@ -50,6 +53,14 @@ class SentryUsbNoLoginError(SentryUsbError):
 
 class SentryUsbRateLimitedError(SentryUsbError):
     """Too many failed sign-ins from this address; the device is locked for a while."""
+
+
+class SentryUsbNotAllowedError(SentryUsbError):
+    """The owner has not allowed this control in the device's settings."""
+
+
+class SentryUsbCommandError(SentryUsbError):
+    """The device took the command but the car did not carry it out."""
 
 
 class SentryUsbResponseError(SentryUsbError):
@@ -167,6 +178,12 @@ class SentryUsbCarStatus:
     charger_power_kw: float | None
     inside_temp_c: float | None
     outside_temp_c: float | None
+    sentry_mode: bool | None
+    charge_port_open: bool | None
+    charging_amps: int | None
+    max_charging_amps: int | None
+    climate_on: bool | None
+    climate_target_temp_c: float | None
     tire_pressure_fl_bar: float | None
     tire_pressure_fr_bar: float | None
     tire_pressure_rl_bar: float | None
@@ -187,6 +204,12 @@ class SentryUsbCarStatus:
             charger_power_kw=_as_number(data.get("charger_power_kw")),
             inside_temp_c=_as_number(data.get("inside_temp_c")),
             outside_temp_c=_as_number(data.get("outside_temp_c")),
+            sentry_mode=_as_bool(data.get("sentry_mode")),
+            charge_port_open=_as_bool(data.get("charge_port_open")),
+            charging_amps=_as_int(data.get("charging_amps")),
+            max_charging_amps=_as_int(data.get("max_charging_amps")),
+            climate_on=_as_bool(data.get("climate_on")),
+            climate_target_temp_c=_as_number(data.get("climate_target_temp_c")),
             tire_pressure_fl_bar=_as_number(data.get("tire_pressure_fl_bar")),
             tire_pressure_fr_bar=_as_number(data.get("tire_pressure_fr_bar")),
             tire_pressure_rl_bar=_as_number(data.get("tire_pressure_rl_bar")),
@@ -194,6 +217,28 @@ class SentryUsbCarStatus:
             odometer_km=_as_number(data.get("odometer_km")),
             bluetooth_connected=_as_bool(data.get("bluetooth_connected")),
             data_updated_at=_as_datetime(data.get("data_updated_at")),
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SentryUsbControls:
+    """What the owner lets Home Assistant change on the car.
+
+    Each is turned on in the device's settings and is off otherwise. A
+    device too old to have controls reports neither.
+    """
+
+    charging: bool
+    climate: bool
+    sentry: bool
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> Self:
+        """Build from the ``controls`` object of the status answer."""
+        return cls(
+            charging=_as_bool(data.get("charging")) or False,
+            climate=_as_bool(data.get("climate")) or False,
+            sentry=_as_bool(data.get("sentry")) or False,
         )
 
 
@@ -231,6 +276,7 @@ class SentryUsbStatus:
     version: str | None
     updated_at: datetime | None
     units: SentryUsbUnits
+    controls: SentryUsbControls
     car: SentryUsbCarStatus
     pi: SentryUsbPiStatus
 
@@ -244,6 +290,7 @@ class SentryUsbStatus:
             version=_as_str(data.get("version")),
             updated_at=_as_datetime(data.get("updated_at")),
             units=SentryUsbUnits.from_dict(_as_dict(data.get("units"))),
+            controls=SentryUsbControls.from_dict(_as_dict(data.get("controls"))),
             car=SentryUsbCarStatus.from_dict(_as_dict(data.get("car"))),
             pi=SentryUsbPiStatus.from_dict(_as_dict(data.get("pi"))),
         )
@@ -281,21 +328,28 @@ class SentryUsbClient:
             await self._request("GET", _PATH_STATUS, headers=self._auth_headers())
         )
 
-    async def pair(self, username: str, password: str, client_name: str) -> str:
+    async def pair(
+        self,
+        username: str,
+        password: str,
+        client_name: str,
+        replaces: str | None = None,
+    ) -> str:
         """Sign in with the device's web login and return an access key.
 
         The key is also kept on this client for later status requests. The
-        username and password are sent once and are not kept.
+        username and password are sent once and are not kept. ``replaces`` is
+        the key held before a repeated sign-in: the device then drops it, so
+        it does not list this Home Assistant twice.
         """
-        data = await self._request(
-            "POST",
-            _PATH_PAIR,
-            json_body={
-                "username": username,
-                "password": password,
-                "client_name": client_name,
-            },
-        )
+        body = {
+            "username": username,
+            "password": password,
+            "client_name": client_name,
+        }
+        if replaces:
+            body["replaces"] = replaces
+        data = await self._request("POST", _PATH_PAIR, json_body=body)
         if (access_key := _as_str(data.get("access_key"))) is None:
             raise SentryUsbResponseError("The device did not return an access key")
         self._access_key = access_key
@@ -312,6 +366,31 @@ class SentryUsbClient:
             headers=self._auth_headers(),
             request_timeout=CHECK_UPDATE_TIMEOUT,
         )
+
+    async def send_command(self, command: str, value: float | None = None) -> None:
+        """Send one car command, for example ``set_charge_limit`` with 80.
+
+        The device sends it to the car over Bluetooth and answers when the
+        car has taken it. Raises SentryUsbNotAllowedError when the owner has
+        not turned that control on, and SentryUsbCommandError when the car
+        did not carry it out.
+        """
+        body: dict[str, Any] = {"command": command}
+        if value is not None:
+            body["value"] = value
+        try:
+            await self._request(
+                "POST",
+                _PATH_COMMAND,
+                headers=self._auth_headers(),
+                json_body=body,
+                request_timeout=COMMAND_TIMEOUT,
+            )
+        except SentryUsbNoLoginError as err:
+            # On this route a conflict means the car is not ready.
+            raise SentryUsbCommandError(str(err)) from err
+        except SentryUsbResponseError as err:
+            raise SentryUsbCommandError(str(err)) from err
 
     def _auth_headers(self) -> dict[str, str]:
         """Return the access key header, empty for a device without a login."""
@@ -374,6 +453,8 @@ class SentryUsbClient:
             raise SentryUsbResponseError(f"Unexpected answer (HTTP {status})")
         if status == HTTPStatus.NOT_FOUND:
             raise SentryUsbIntegrationDisabledError(message)
+        if status == HTTPStatus.FORBIDDEN:
+            raise SentryUsbNotAllowedError(message)
         if status == HTTPStatus.CONFLICT:
             raise SentryUsbNoLoginError(message)
         if status == HTTPStatus.TOO_MANY_REQUESTS:

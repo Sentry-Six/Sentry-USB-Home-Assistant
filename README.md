@@ -4,7 +4,7 @@ A Home Assistant integration for Sentry USB, the Raspberry Pi that acts as a
 Tesla's dashcam drive, archives the footage to your NAS and reads the car's
 status over Bluetooth.
 
-The integration reads the device over your local network. Nothing goes
+The integration talks to the device over your local network. Nothing goes
 through a cloud service.
 
 ## What you get
@@ -41,13 +41,33 @@ entity's settings in Home Assistant; your choice there is kept.
 The car entities are created when car access (Bluetooth) is set up on your
 Sentry USB. Without it you get the entities about the device itself.
 
+### Controls
+
+With Sentry USB v2026.50.4 or newer, the integration can also change a few
+things on the car. Each group is off until you turn it on in Sentry USB under
+Settings › Integrations › Home Assistant; its entities then appear by
+themselves, and go away again when you turn it off.
+
+| Entity | Type | Needs | Notes |
+| --- | --- | --- | --- |
+| Charge limit | Number | Control charging | 50 to 100% |
+| Charging | Switch | Control charging | Starts and stops charging. Needs the car awake with the cable connected |
+| Charging current | Number | Control charging | Amps, up to what the car allows on this charger. Needs the car awake with the cable connected |
+| Charge port | Cover | Control charging | Opens and closes the charge port |
+| Climate | Climate | Control climate | On, off and the temperature, 15 to 28 °C |
+| Sentry Mode | Switch | Control Sentry Mode | |
+
+Sentry USB sends each command to the car over Bluetooth, so the car has to be
+in range of it. A sleeping car is woken first, which can take up to half a
+minute. If the car does not take a command, Home Assistant shows Sentry USB's
+reason.
+
 ### What is not included
 
 - **The car's location.** It is not part of the data the integration reads.
-- **Controls.** The integration cannot lock, unlock, start charging or change
-  anything on the car or on Sentry USB. Besides reading, the one thing it
-  does is ask Sentry USB to check for a new release when you press
-  **Check for updates**. That installs nothing.
+- **Locks.** The integration cannot lock or unlock the car, and it changes
+  nothing on Sentry USB itself. **Check for updates** asks Sentry USB to
+  check for a new release; that installs nothing.
 - **Footage.** Clips stay on Sentry USB and your NAS.
 
 ## When the car is away
@@ -71,7 +91,8 @@ installed from the Sentry USB web interface.
 ## Requirements
 
 - Sentry USB v2026.50.1 or newer, with the Home Assistant integration turned
-  on in Sentry USB under Settings › Integrations. It is on by default.
+  on in Sentry USB under Settings › Integrations. It is on by default. The
+  controls need v2026.50.4 or newer.
 - Home Assistant 2026.10 or newer.
 - Home Assistant and Sentry USB on the same network.
 

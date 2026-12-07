@@ -116,7 +116,10 @@ class SentryUsbConfigFlow(ConfigFlow, domain=DOMAIN):
         return None
 
     async def _async_pair(
-        self, user_input: Mapping[str, Any], errors: dict[str, str]
+        self,
+        user_input: Mapping[str, Any],
+        errors: dict[str, str],
+        replaces: str | None = None,
     ) -> tuple[bool, str | None]:
         """Sign in to the device and return whether it worked, and the key.
 
@@ -126,7 +129,10 @@ class SentryUsbConfigFlow(ConfigFlow, domain=DOMAIN):
         """
         try:
             access_key = await self._client().pair(
-                user_input[CONF_USERNAME], user_input[CONF_PASSWORD], CLIENT_NAME
+                user_input[CONF_USERNAME],
+                user_input[CONF_PASSWORD],
+                CLIENT_NAME,
+                replaces,
             )
         except SentryUsbNoLoginError:
             return True, None
@@ -284,7 +290,9 @@ class SentryUsbConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None and (info := await self._async_get_info(errors)):
             await self.async_set_unique_id(info.id)
             self._abort_if_unique_id_mismatch(reason="wrong_device")
-            paired, access_key = await self._async_pair(user_input, errors)
+            paired, access_key = await self._async_pair(
+                user_input, errors, entry.data.get(CONF_ACCESS_TOKEN)
+            )
             if paired:
                 data: dict[str, Any] = {CONF_HOST: self._host, CONF_PORT: self._port}
                 if access_key is not None:

@@ -529,6 +529,10 @@ async def test_reauth(
     )
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reauth_successful"
+    # The key held until now is handed over, so the device drops it and
+    # does not list this Home Assistant twice.
+    _method, _url, body, _headers = aioclient_mock.mock_calls[-1]
+    assert body["replaces"] == ACCESS_KEY
     assert mock_config_entry.data == {
         CONF_HOST: HOST,
         CONF_PORT: PORT,

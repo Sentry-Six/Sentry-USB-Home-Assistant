@@ -72,6 +72,12 @@ class SentryUsbCoordinator(DataUpdateCoordinator[SentryUsbStatus]):
                 self.hass.config_entries.async_schedule_reload(
                     self.config_entry.entry_id
                 )
+            if status.controls != previous.controls:
+                # The control entities only exist while the owner allows them.
+                LOGGER.debug("Allowed controls changed on the device, reloading")
+                self.hass.config_entries.async_schedule_reload(
+                    self.config_entry.entry_id
+                )
             if status.version != previous.version:
                 self._update_device_version(status.version)
 

@@ -39,6 +39,7 @@ def status_response(
     *,
     car: dict[str, Any] | None = None,
     pi: dict[str, Any] | None = None,
+    controls: dict[str, Any] | None = None,
     **overrides: Any,
 ) -> dict[str, Any]:
     """Return an answer of the status route."""
@@ -46,6 +47,12 @@ def status_response(
         "id": DEVICE_ID,
         "version": "v2026.49.4",
         "updated_at": "2026-12-05T10:15:30Z",
+        "controls": {
+            "charging": False,
+            "climate": False,
+            "sentry": False,
+            **(controls or {}),
+        },
         "car": {
             "enabled": True,
             "battery_level": 72,
@@ -55,6 +62,12 @@ def status_response(
             "charger_power_kw": 11,
             "inside_temp_c": 21.5,
             "outside_temp_c": 4.0,
+            "sentry_mode": True,
+            "charge_port_open": True,
+            "charging_amps": 16,
+            "max_charging_amps": 32,
+            "climate_on": False,
+            "climate_target_temp_c": 21.0,
             "tire_pressure_fl_bar": 2.9,
             "tire_pressure_fr_bar": 2.9,
             "tire_pressure_rl_bar": 2.85,

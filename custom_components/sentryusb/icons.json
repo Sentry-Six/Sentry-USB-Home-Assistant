@@ -5,6 +5,19 @@
         "default": "mdi:update"
       }
     },
+    "cover": {
+      "charge_port": {
+        "default": "mdi:ev-plug-tesla"
+      }
+    },
+    "number": {
+      "charge_limit": {
+        "default": "mdi:battery-charging-80"
+      },
+      "charging_current": {
+        "default": "mdi:current-ac"
+      }
+    },
     "sensor": {
       "archive_state": {
         "default": "mdi:archive-outline",
@@ -55,6 +68,14 @@
       },
       "tire_pressure_rear_right": {
         "default": "mdi:car-tire-alert"
+      }
+    },
+    "switch": {
+      "charging": {
+        "default": "mdi:ev-station"
+      },
+      "sentry_mode": {
+        "default": "mdi:shield-car"
       }
     }
   }

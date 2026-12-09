@@ -9,7 +9,8 @@ from homeassistant.core import HomeAssistant
 
 from .coordinator import SentryUsbConfigEntry
 
-TO_REDACT = {CONF_ACCESS_TOKEN, CONF_HOST}
+# The Wi-Fi name and address say where the device is on the owner's network.
+TO_REDACT = {CONF_ACCESS_TOKEN, CONF_HOST, "wifi_ssid", "wifi_ip"}
 
 
 async def async_get_config_entry_diagnostics(
@@ -20,5 +21,5 @@ async def async_get_config_entry_diagnostics(
     return {
         "entry": async_redact_data(entry.as_dict(), TO_REDACT),
         "info": asdict(coordinator.info),
-        "status": asdict(coordinator.data),
+        "status": async_redact_data(asdict(coordinator.data), TO_REDACT),
     }

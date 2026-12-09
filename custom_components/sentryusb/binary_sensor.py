@@ -47,6 +47,16 @@ PI_BINARY_SENSORS: tuple[SentryUsbBinarySensorEntityDescription, ...] = (
     ),
 )
 
+# Reported by Sentry USB v2026.50.5 and newer.
+PI_DETAIL_BINARY_SENSORS: tuple[SentryUsbBinarySensorEntityDescription, ...] = (
+    SentryUsbBinarySensorEntityDescription(
+        key="drives_active",
+        translation_key="drives_active",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        is_on_fn=lambda status: status.pi.drives_active,
+    ),
+)
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -58,6 +68,8 @@ async def async_setup_entry(
     descriptions = PI_BINARY_SENSORS
     if coordinator.data.car.enabled:
         descriptions = CAR_BINARY_SENSORS + PI_BINARY_SENSORS
+    if coordinator.data.pi.details:
+        descriptions += PI_DETAIL_BINARY_SENSORS
     async_add_entities(
         SentryUsbBinarySensor(coordinator, description) for description in descriptions
     )

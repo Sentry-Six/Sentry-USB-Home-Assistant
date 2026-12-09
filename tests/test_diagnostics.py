@@ -43,6 +43,11 @@ async def test_diagnostics(
         "car_enabled": True,
     }
     assert diagnostics["status"]["car"]["battery_level"] == 72
+    # The Wi-Fi name and address are left out; the other readings stay.
+    assert diagnostics["status"]["pi"]["wifi_ssid"] == REDACTED
+    assert diagnostics["status"]["pi"]["wifi_ip"] == REDACTED
+    assert diagnostics["status"]["pi"]["cpu_temp_c"] == 49.0
+    assert "192.0.2.10" not in str(diagnostics)
     assert (
         diagnostics["status"]["car"]["data_updated_at"] == "2026-12-05T10:15:00+00:00"
     )

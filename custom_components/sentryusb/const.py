@@ -30,3 +30,6 @@ CHARGING_STATES: Final = [
 
 # Values of ``pi.archive_state``; anything else is shown as unknown.
 ARCHIVE_STATES: Final = ["idle", "archiving", "failed"]
+
+# Values of ``pi.storage_health``; anything else is shown as unknown.
+STORAGE_HEALTH_STATES: Final = ["healthy", "warn", "fail"]

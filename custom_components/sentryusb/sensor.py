@@ -13,12 +13,17 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.const import (
     PERCENTAGE,
+    REVOLUTIONS_PER_MINUTE,
+    SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
     EntityCategory,
+    UnitOfDataRate,
+    UnitOfElectricPotential,
     UnitOfInformation,
     UnitOfLength,
     UnitOfPower,
     UnitOfPressure,
     UnitOfTemperature,
+    UnitOfTime,
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
@@ -26,7 +31,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.typing import StateType
 
 from .api import SentryUsbStatus
-from .const import ARCHIVE_STATES, CHARGING_STATES
+from .const import ARCHIVE_STATES, CHARGING_STATES, STORAGE_HEALTH_STATES
 from .coordinator import SentryUsbConfigEntry, SentryUsbCoordinator
 from .entity import SentryUsbEntity
 
@@ -39,6 +44,9 @@ class SentryUsbSensorEntityDescription(SensorEntityDescription):
     """Describes a Sentry USB sensor."""
 
     value_fn: Callable[[SentryUsbStatus], StateType | datetime]
+    # True for a reading only some boards have (a fan, a supply voltage
+    # sensor): the sensor is created only when the device reports a value.
+    needs_value: bool = False
     # "temperature", "distance" or "pressure" for a value whose display unit
     # is chosen in the device's settings; see DEVICE_UNITS.
     unit_kind: str | None = None
@@ -243,6 +251,145 @@ PI_SENSORS: tuple[SentryUsbSensorEntityDescription, ...] = (
 )
 
 
+# The device's own readings, as its Dashboard shows them. All diagnostic.
+PI_DETAIL_SENSORS: tuple[SentryUsbSensorEntityDescription, ...] = (
+    SentryUsbSensorEntityDescription(
+        key="cpu_temperature",
+        translation_key="cpu_temperature",
+        device_class=SensorDeviceClass.TEMPERATURE,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        suggested_display_precision=1,
+        value_fn=lambda status: status.pi.cpu_temp_c,
+    ),
+    SentryUsbSensorEntityDescription(
+        key="fan_speed",
+        translation_key="fan_speed",
+        native_unit_of_measurement=REVOLUTIONS_PER_MINUTE,
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        suggested_display_precision=0,
+        needs_value=True,
+        value_fn=lambda status: status.pi.fan_rpm,
+    ),
+    SentryUsbSensorEntityDescription(
+        key="supply_voltage",
+        translation_key="supply_voltage",
+        device_class=SensorDeviceClass.VOLTAGE,
+        native_unit_of_measurement=UnitOfElectricPotential.VOLT,
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        suggested_display_precision=2,
+        needs_value=True,
+        value_fn=lambda status: status.pi.supply_voltage_v,
+    ),
+    SentryUsbSensorEntityDescription(
+        key="uptime",
+        translation_key="uptime",
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.SECONDS,
+        suggested_unit_of_measurement=UnitOfTime.HOURS,
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        suggested_display_precision=1,
+        value_fn=lambda status: status.pi.uptime_s,
+    ),
+    SentryUsbSensorEntityDescription(
+        key="storage_total",
+        translation_key="storage_total",
+        device_class=SensorDeviceClass.DATA_SIZE,
+        native_unit_of_measurement=UnitOfInformation.GIGABYTES,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        suggested_display_precision=0,
+        value_fn=lambda status: status.pi.storage_total_gb,
+    ),
+    SentryUsbSensorEntityDescription(
+        key="storage_reserve",
+        translation_key="storage_reserve",
+        device_class=SensorDeviceClass.DATA_SIZE,
+        native_unit_of_measurement=UnitOfInformation.GIGABYTES,
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        suggested_display_precision=1,
+        value_fn=lambda status: status.pi.storage_reserve_gb,
+    ),
+    SentryUsbSensorEntityDescription(
+        key="storage_health",
+        translation_key="storage_health",
+        device_class=SensorDeviceClass.ENUM,
+        options=STORAGE_HEALTH_STATES,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda status: _known_state(
+            status.pi.storage_health, STORAGE_HEALTH_STATES
+        ),
+    ),
+    SentryUsbSensorEntityDescription(
+        key="cleanup_state",
+        translation_key="cleanup_state",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda status: status.pi.cleanup_state,
+    ),
+    SentryUsbSensorEntityDescription(
+        key="usb_state",
+        translation_key="usb_state",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda status: status.pi.usb_state,
+    ),
+    SentryUsbSensorEntityDescription(
+        key="last_camera_write",
+        translation_key="last_camera_write",
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.SECONDS,
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        suggested_display_precision=0,
+        value_fn=lambda status: status.pi.last_camera_write_s,
+    ),
+    SentryUsbSensorEntityDescription(
+        key="wifi_signal",
+        translation_key="wifi_signal",
+        device_class=SensorDeviceClass.SIGNAL_STRENGTH,
+        native_unit_of_measurement=SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda status: status.pi.wifi_signal_dbm,
+    ),
+    SentryUsbSensorEntityDescription(
+        key="wifi_rx_rate",
+        translation_key="wifi_rx_rate",
+        device_class=SensorDeviceClass.DATA_RATE,
+        native_unit_of_measurement=UnitOfDataRate.MEGABITS_PER_SECOND,
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        suggested_display_precision=2,
+        value_fn=lambda status: status.pi.wifi_rx_mbps,
+    ),
+    SentryUsbSensorEntityDescription(
+        key="wifi_tx_rate",
+        translation_key="wifi_tx_rate",
+        device_class=SensorDeviceClass.DATA_RATE,
+        native_unit_of_measurement=UnitOfDataRate.MEGABITS_PER_SECOND,
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        suggested_display_precision=2,
+        value_fn=lambda status: status.pi.wifi_tx_mbps,
+    ),
+    SentryUsbSensorEntityDescription(
+        key="wifi_ssid",
+        translation_key="wifi_ssid",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda status: status.pi.wifi_ssid,
+    ),
+    SentryUsbSensorEntityDescription(
+        key="wifi_ip",
+        translation_key="wifi_ip",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda status: status.pi.wifi_ip,
+    ),
+)
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: SentryUsbConfigEntry,
@@ -253,6 +400,14 @@ async def async_setup_entry(
     descriptions = PI_SENSORS
     if coordinator.data.car.enabled:
         descriptions = CAR_SENSORS + PI_SENSORS
+    if coordinator.data.pi.details:
+        # Devices before Sentry USB v2026.50.5 do not report these.
+        descriptions += tuple(
+            description
+            for description in PI_DETAIL_SENSORS
+            if not description.needs_value
+            or description.value_fn(coordinator.data) is not None
+        )
     async_add_entities(
         SentryUsbSensor(coordinator, description) for description in descriptions
     )

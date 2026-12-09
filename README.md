@@ -32,6 +32,19 @@ One device, **Sentry USB**, with these entities:
 | Update available | Binary sensor | | Diagnostic. The result of Sentry USB's last update check |
 | Check for updates | Button | | Diagnostic. Asks Sentry USB to check for a new release now |
 | Installed version | Sensor | | Diagnostic |
+| CPU temperature | Sensor | °C | Diagnostic. Needs Sentry USB v2026.50.5, as do the rows below |
+| Fan speed | Sensor | rpm | Diagnostic. Only on boards with a fan |
+| Supply voltage | Sensor | V | Diagnostic. Only on boards that measure it (Pi 5) |
+| Uptime | Sensor | h | Diagnostic |
+| Storage total, Storage reserve | Sensor | GB | Diagnostic. The reserve is the space Sentry USB keeps free for recording |
+| Storage health | Sensor | | Diagnostic. Healthy, Warning, Problem |
+| Cleanup state | Sensor | | Diagnostic |
+| USB state | Sensor | | Diagnostic. The USB link to the car, for example configured |
+| Drives active | Binary sensor | | Diagnostic. On while the car has the drives |
+| Last camera write | Sensor | s | Diagnostic. Time since the car last wrote dashcam footage |
+| Wi-Fi signal | Sensor | dBm | Diagnostic |
+| Wi-Fi download rate, Wi-Fi upload rate | Sensor | Mbit/s | Diagnostic |
+| Wi-Fi network, Wi-Fi address | Sensor | | Diagnostic. Left out of downloaded diagnostics |
 
 Distances, temperatures and tire pressures are shown in the units you chose
 in Sentry USB's settings, for example miles, °F and psi, and follow a later

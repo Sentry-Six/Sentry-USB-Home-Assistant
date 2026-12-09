@@ -129,6 +129,69 @@ PI_SENSORS: dict[str, tuple[str, str | None, str | None, str | None, Any]] = {
     "storage_used": ("41", None, PERCENTAGE, MEASUREMENT, DIAGNOSTIC),
     "snapshot_count": ("12", None, None, MEASUREMENT, DIAGNOSTIC),
     "installed_version": ("v2026.49.4", None, None, None, DIAGNOSTIC),
+    "cpu_temperature": (
+        "49.0",
+        SensorDeviceClass.TEMPERATURE,
+        UnitOfTemperature.CELSIUS,
+        MEASUREMENT,
+        DIAGNOSTIC,
+    ),
+    "fan_speed": ("2831", None, "rpm", MEASUREMENT, DIAGNOSTIC),
+    "supply_voltage": (
+        "4.935",
+        SensorDeviceClass.VOLTAGE,
+        "V",
+        MEASUREMENT,
+        DIAGNOSTIC,
+    ),
+    "uptime": ("78.0", SensorDeviceClass.DURATION, "h", MEASUREMENT, DIAGNOSTIC),
+    "storage_total": (
+        "317.5",
+        SensorDeviceClass.DATA_SIZE,
+        UnitOfInformation.GIGABYTES,
+        None,
+        DIAGNOSTIC,
+    ),
+    "storage_reserve": (
+        "66.4",
+        SensorDeviceClass.DATA_SIZE,
+        UnitOfInformation.GIGABYTES,
+        MEASUREMENT,
+        DIAGNOSTIC,
+    ),
+    "storage_health": ("healthy", SensorDeviceClass.ENUM, None, None, DIAGNOSTIC),
+    "cleanup_state": ("healthy", None, None, None, DIAGNOSTIC),
+    "usb_state": ("configured", None, None, None, DIAGNOSTIC),
+    "last_camera_write": (
+        "17",
+        SensorDeviceClass.DURATION,
+        "s",
+        MEASUREMENT,
+        DIAGNOSTIC,
+    ),
+    "wifi_signal": (
+        "-38",
+        SensorDeviceClass.SIGNAL_STRENGTH,
+        "dBm",
+        MEASUREMENT,
+        DIAGNOSTIC,
+    ),
+    "wifi_rx_rate": (
+        "0.02",
+        SensorDeviceClass.DATA_RATE,
+        "Mbit/s",
+        MEASUREMENT,
+        DIAGNOSTIC,
+    ),
+    "wifi_tx_rate": (
+        "0.01",
+        SensorDeviceClass.DATA_RATE,
+        "Mbit/s",
+        MEASUREMENT,
+        DIAGNOSTIC,
+    ),
+    "wifi_ssid": ("Example", None, None, None, DIAGNOSTIC),
+    "wifi_ip": ("192.0.2.10", None, None, None, DIAGNOSTIC),
 }
 
 ALL_SENSORS = CAR_SENSORS | PI_SENSORS
@@ -195,7 +258,11 @@ async def test_sensors_with_nulls(
     nulls["pi"] = dict.fromkeys(nulls["pi"])
     await setup_integration(hass, mock_config_entry, aioclient_mock, status=nulls)
 
-    for key in ALL_SENSORS:
+    # A reading only some boards have gets no sensor while it has no value.
+    board_only = {"fan_speed", "supply_voltage"}
+    for key in board_only:
+        assert entity_id(entity_registry, key) is None, key
+    for key in ALL_SENSORS.keys() - board_only:
         state = hass.states.get(entity_id(entity_registry, key))
         assert state is not None, key
         assert state.state == STATE_UNKNOWN, key
@@ -217,6 +284,9 @@ async def test_sensors_with_missing_sections(
     assert entity_id(entity_registry, "battery_level") is None
     state = hass.states.get(entity_id(entity_registry, "storage_free"))
     assert state.state == STATE_UNKNOWN
+    # A device from before these readings existed gets none of their sensors.
+    for key in ("cpu_temperature", "uptime", "wifi_signal", "wifi_ssid"):
+        assert entity_id(entity_registry, key) is None, key
 
 
 @pytest.mark.parametrize(

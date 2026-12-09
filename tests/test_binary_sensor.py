@@ -80,6 +80,39 @@ async def test_binary_sensors(
         assert entry.entity_category is EntityCategory.DIAGNOSTIC
 
 
+async def test_drives_active(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """Drives active follows the device, and needs a device that reports it."""
+    await setup_integration(
+        hass,
+        mock_config_entry,
+        aioclient_mock,
+        status=status_response(pi={"drives_active": False}),
+    )
+    entry = entity_registry.async_get("binary_sensor.sentry_usb_drives_active")
+    assert entry.unique_id == f"{DEVICE_ID}_drives_active"
+    assert entry.entity_category is EntityCategory.DIAGNOSTIC
+    assert hass.states.get(entry.entity_id).state == "off"
+
+
+async def test_no_drives_active_on_an_older_device(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """A device that does not report its own readings has no such sensor."""
+    status = status_response()
+    for key in ("uptime_s", "drives_active"):
+        del status["pi"][key]
+    await setup_integration(hass, mock_config_entry, aioclient_mock, status=status)
+    assert hass.states.get("binary_sensor.sentry_usb_drives_active") is None
+    assert hass.states.get(UPDATE) is not None
+
+
 async def test_no_bluetooth_sensor_without_car_access(
     hass: HomeAssistant,
     aioclient_mock: AiohttpClientMocker,

@@ -62,6 +62,9 @@
       "bluetooth_connected": {
         "name": "Bluetooth link"
       },
+      "drives_active": {
+        "name": "Drives active"
+      },
       "update_available": {
         "name": "Update available"
       }
@@ -122,6 +125,15 @@
           "stopped": "Stopped"
         }
       },
+      "cleanup_state": {
+        "name": "Cleanup state"
+      },
+      "cpu_temperature": {
+        "name": "CPU temperature"
+      },
+      "fan_speed": {
+        "name": "Fan speed"
+      },
       "inside_temperature": {
         "name": "Inside temperature"
       },
@@ -130,6 +142,9 @@
       },
       "last_archive": {
         "name": "Last archive"
+      },
+      "last_camera_write": {
+        "name": "Last camera write"
       },
       "odometer": {
         "name": "Odometer"
@@ -146,8 +161,25 @@
       "storage_free": {
         "name": "Storage free"
       },
+      "storage_health": {
+        "name": "Storage health",
+        "state": {
+          "healthy": "Healthy",
+          "warn": "Warning",
+          "fail": "Problem"
+        }
+      },
+      "storage_reserve": {
+        "name": "Storage reserve"
+      },
+      "storage_total": {
+        "name": "Storage total"
+      },
       "storage_used": {
         "name": "Storage used"
+      },
+      "supply_voltage": {
+        "name": "Supply voltage"
       },
       "tire_pressure_front_left": {
         "name": "Tire pressure front left"
@@ -160,6 +192,27 @@
       },
       "tire_pressure_rear_right": {
         "name": "Tire pressure rear right"
+      },
+      "uptime": {
+        "name": "Uptime"
+      },
+      "usb_state": {
+        "name": "USB state"
+      },
+      "wifi_ip": {
+        "name": "Wi-Fi address"
+      },
+      "wifi_rx_rate": {
+        "name": "Wi-Fi download rate"
+      },
+      "wifi_signal": {
+        "name": "Wi-Fi signal"
+      },
+      "wifi_ssid": {
+        "name": "Wi-Fi network"
+      },
+      "wifi_tx_rate": {
+        "name": "Wi-Fi upload rate"
       }
     },
     "switch": {

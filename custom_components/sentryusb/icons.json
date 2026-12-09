@@ -1,5 +1,13 @@
 {
   "entity": {
+    "binary_sensor": {
+      "drives_active": {
+        "default": "mdi:usb-flash-drive",
+        "state": {
+          "off": "mdi:usb-flash-drive-outline"
+        }
+      }
+    },
     "button": {
       "check_update": {
         "default": "mdi:update"
@@ -42,8 +50,17 @@
           "stopped": "mdi:battery-off-outline"
         }
       },
+      "cleanup_state": {
+        "default": "mdi:broom"
+      },
+      "fan_speed": {
+        "default": "mdi:fan"
+      },
       "installed_version": {
         "default": "mdi:tag-outline"
+      },
+      "last_camera_write": {
+        "default": "mdi:cctv"
       },
       "odometer": {
         "default": "mdi:counter"
@@ -53,6 +70,19 @@
       },
       "snapshot_count": {
         "default": "mdi:camera-burst"
+      },
+      "storage_health": {
+        "default": "mdi:harddisk",
+        "state": {
+          "warn": "mdi:alert-outline",
+          "fail": "mdi:alert-circle-outline"
+        }
+      },
+      "storage_reserve": {
+        "default": "mdi:database-lock"
+      },
+      "storage_total": {
+        "default": "mdi:database"
       },
       "storage_used": {
         "default": "mdi:harddisk"
@@ -68,6 +98,24 @@
       },
       "tire_pressure_rear_right": {
         "default": "mdi:car-tire-alert"
+      },
+      "uptime": {
+        "default": "mdi:clock-outline"
+      },
+      "usb_state": {
+        "default": "mdi:usb"
+      },
+      "wifi_ip": {
+        "default": "mdi:ip-network"
+      },
+      "wifi_rx_rate": {
+        "default": "mdi:download"
+      },
+      "wifi_ssid": {
+        "default": "mdi:wifi"
+      },
+      "wifi_tx_rate": {
+        "default": "mdi:upload"
       }
     },
     "switch": {

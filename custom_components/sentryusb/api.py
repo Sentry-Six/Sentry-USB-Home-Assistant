@@ -253,6 +253,26 @@ class SentryUsbPiStatus:
     snapshot_count: int | None
     update_available: bool | None
     latest_version: str | None
+    # The device's own readings. A device too old to report them sets
+    # ``details`` to False; one that reports them leaves out (None) what its
+    # board does not have, such as a fan or a supply voltage sensor.
+    details: bool
+    cpu_temp_c: float | None
+    fan_rpm: int | None
+    supply_voltage_v: float | None
+    uptime_s: int | None
+    storage_total_gb: float | None
+    storage_reserve_gb: float | None
+    storage_health: str | None
+    cleanup_state: str | None
+    usb_state: str | None
+    drives_active: bool | None
+    last_camera_write_s: int | None
+    wifi_signal_dbm: int | None
+    wifi_rx_mbps: float | None
+    wifi_tx_mbps: float | None
+    wifi_ssid: str | None
+    wifi_ip: str | None
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Self:
@@ -265,6 +285,23 @@ class SentryUsbPiStatus:
             snapshot_count=_as_int(data.get("snapshot_count")),
             update_available=_as_bool(data.get("update_available")),
             latest_version=_as_str(data.get("latest_version")),
+            details="uptime_s" in data,
+            cpu_temp_c=_as_number(data.get("cpu_temp_c")),
+            fan_rpm=_as_int(data.get("fan_rpm")),
+            supply_voltage_v=_as_number(data.get("supply_voltage_v")),
+            uptime_s=_as_int(data.get("uptime_s")),
+            storage_total_gb=_as_number(data.get("storage_total_gb")),
+            storage_reserve_gb=_as_number(data.get("storage_reserve_gb")),
+            storage_health=_as_str(data.get("storage_health")),
+            cleanup_state=_as_str(data.get("cleanup_state")),
+            usb_state=_as_str(data.get("usb_state")),
+            drives_active=_as_bool(data.get("drives_active")),
+            last_camera_write_s=_as_int(data.get("last_camera_write_s")),
+            wifi_signal_dbm=_as_int(data.get("wifi_signal_dbm")),
+            wifi_rx_mbps=_as_number(data.get("wifi_rx_mbps")),
+            wifi_tx_mbps=_as_number(data.get("wifi_tx_mbps")),
+            wifi_ssid=_as_str(data.get("wifi_ssid")),
+            wifi_ip=_as_str(data.get("wifi_ip")),
         )
 
 

@@ -31,7 +31,13 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.typing import StateType
 
 from .api import SentryUsbStatus
-from .const import ARCHIVE_STATES, CHARGING_STATES, STORAGE_HEALTH_STATES
+from .const import (
+    ARCHIVE_STATES,
+    CHARGING_STATES,
+    CLEANUP_STATES,
+    STORAGE_HEALTH_STATES,
+    USB_STATES,
+)
 from .coordinator import SentryUsbConfigEntry, SentryUsbCoordinator
 from .entity import SentryUsbEntity
 
@@ -327,14 +333,20 @@ PI_DETAIL_SENSORS: tuple[SentryUsbSensorEntityDescription, ...] = (
     SentryUsbSensorEntityDescription(
         key="cleanup_state",
         translation_key="cleanup_state",
+        device_class=SensorDeviceClass.ENUM,
+        options=CLEANUP_STATES,
         entity_category=EntityCategory.DIAGNOSTIC,
-        value_fn=lambda status: status.pi.cleanup_state,
+        value_fn=lambda status: _known_state(status.pi.cleanup_state, CLEANUP_STATES),
     ),
     SentryUsbSensorEntityDescription(
         key="usb_state",
         translation_key="usb_state",
+        device_class=SensorDeviceClass.ENUM,
+        options=USB_STATES,
         entity_category=EntityCategory.DIAGNOSTIC,
-        value_fn=lambda status: status.pi.usb_state,
+        value_fn=lambda status: _known_state(
+            status.pi.usb_state and status.pi.usb_state.replace(" ", "_"), USB_STATES
+        ),
     ),
     SentryUsbSensorEntityDescription(
         key="last_camera_write",

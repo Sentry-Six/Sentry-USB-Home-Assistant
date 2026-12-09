@@ -160,8 +160,8 @@ PI_SENSORS: dict[str, tuple[str, str | None, str | None, str | None, Any]] = {
         DIAGNOSTIC,
     ),
     "storage_health": ("healthy", SensorDeviceClass.ENUM, None, None, DIAGNOSTIC),
-    "cleanup_state": ("healthy", None, None, None, DIAGNOSTIC),
-    "usb_state": ("configured", None, None, None, DIAGNOSTIC),
+    "cleanup_state": ("healthy", SensorDeviceClass.ENUM, None, None, DIAGNOSTIC),
+    "usb_state": ("configured", SensorDeviceClass.ENUM, None, None, DIAGNOSTIC),
     "last_camera_write": (
         "17",
         SensorDeviceClass.DURATION,

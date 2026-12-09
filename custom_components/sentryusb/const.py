@@ -33,3 +33,18 @@ ARCHIVE_STATES: Final = ["idle", "archiving", "failed"]
 
 # Values of ``pi.storage_health``; anything else is shown as unknown.
 STORAGE_HEALTH_STATES: Final = ["healthy", "warn", "fail"]
+
+# Values of ``pi.cleanup_state``; anything else is shown as unknown.
+CLEANUP_STATES: Final = ["healthy", "recovering", "recovered", "failed"]
+
+# Values of ``pi.usb_state``, the kernel's name for the USB link with its
+# space as an underscore; anything else is shown as unknown.
+USB_STATES: Final = [
+    "not_attached",
+    "attached",
+    "powered",
+    "default",
+    "addressed",
+    "configured",
+    "suspended",
+]

@@ -126,7 +126,13 @@
         }
       },
       "cleanup_state": {
-        "name": "Cleanup state"
+        "name": "Cleanup state",
+        "state": {
+          "healthy": "Healthy",
+          "recovering": "Freeing space",
+          "recovered": "Recovered",
+          "failed": "Failed"
+        }
       },
       "cpu_temperature": {
         "name": "CPU temperature"
@@ -197,7 +203,16 @@
         "name": "Uptime"
       },
       "usb_state": {
-        "name": "USB state"
+        "name": "USB state",
+        "state": {
+          "not_attached": "Not attached",
+          "attached": "Attached",
+          "powered": "Powered",
+          "default": "Default",
+          "addressed": "Addressed",
+          "configured": "Configured",
+          "suspended": "Suspended"
+        }
       },
       "wifi_ip": {
         "name": "Wi-Fi address"

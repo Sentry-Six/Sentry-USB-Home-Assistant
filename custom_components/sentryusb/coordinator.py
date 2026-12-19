@@ -1,9 +1,15 @@
 """Data update coordinator for the Sentry USB integration."""
 
 from collections.abc import Awaitable, Callable
+from datetime import timedelta
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_ACCESS_TOKEN, CONF_HOST, CONF_PORT
+from homeassistant.const import (
+    CONF_ACCESS_TOKEN,
+    CONF_HOST,
+    CONF_PORT,
+    CONF_SCAN_INTERVAL,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import device_registry as dr
@@ -44,7 +50,11 @@ class SentryUsbCoordinator(DataUpdateCoordinator[SentryUsbStatus]):
             LOGGER,
             config_entry=config_entry,
             name=DOMAIN,
-            update_interval=SCAN_INTERVAL,
+            update_interval=timedelta(
+                seconds=config_entry.options.get(
+                    CONF_SCAN_INTERVAL, SCAN_INTERVAL.total_seconds()
+                )
+            ),
         )
         assert config_entry.unique_id is not None
         self.device_id = config_entry.unique_id

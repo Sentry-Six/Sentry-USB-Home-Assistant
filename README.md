@@ -91,8 +91,10 @@ themselves, usually within half a minute of the car returning. This is normal
 and needs no action.
 
 While the car is at home, Home Assistant asks Sentry USB for its status every
-30 seconds. The car values are the ones Sentry USB last read over Bluetooth;
-**Car data last updated** shows how old they are.
+30 seconds. To change that, open the gear on the integration's page and set
+**Polling interval** (5 to 3600 seconds). The car values are the ones Sentry USB
+last read over Bluetooth, so polling faster than it reads the car shows nothing
+new; **Car data last updated** shows how old they are.
 
 ## Updates
 

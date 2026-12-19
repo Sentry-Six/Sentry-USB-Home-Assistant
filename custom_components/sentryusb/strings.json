@@ -264,5 +264,17 @@
     "wrong_device": {
       "message": "A different device answers at the address of this Sentry USB."
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "scan_interval": "Polling interval"
+        },
+        "data_description": {
+          "scan_interval": "How often Home Assistant asks Sentry USB for new values."
+        }
+      }
+    }
   }
 }

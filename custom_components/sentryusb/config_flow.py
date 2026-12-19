@@ -7,18 +7,28 @@ from typing import Any
 import voluptuous as vol
 from yarl import URL
 
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlowWithReload,
+)
 from homeassistant.const import (
     CONF_ACCESS_TOKEN,
     CONF_HOST,
     CONF_PASSWORD,
     CONF_PORT,
+    CONF_SCAN_INTERVAL,
     CONF_USERNAME,
 )
+from homeassistant.core import callback
 from homeassistant.data_entry_flow import AbortFlow
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
     TextSelector,
     TextSelectorConfig,
     TextSelectorType,
@@ -36,7 +46,14 @@ from .api import (
     SentryUsbNoLoginError,
     SentryUsbRateLimitedError,
 )
-from .const import CLIENT_NAME, DOMAIN, LOGGER
+from .const import (
+    CLIENT_NAME,
+    DOMAIN,
+    LOGGER,
+    MAX_SCAN_INTERVAL,
+    MIN_SCAN_INTERVAL,
+    SCAN_INTERVAL,
+)
 
 # The device announces itself as soon as it joins the Wi-Fi, a little before
 # its API answers after a restart. A discovered device is therefore asked a
@@ -91,6 +108,12 @@ class SentryUsbConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Sentry USB."""
 
     VERSION = 1
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> SentryUsbOptionsFlow:
+        """Return the options flow: the gear on the integration's page."""
+        return SentryUsbOptionsFlow()
 
     _host: str
     _port: int
@@ -307,4 +330,36 @@ class SentryUsbConfigFlow(ConfigFlow, domain=DOMAIN):
             ),
             description_placeholders={"name": entry.title},
             errors=errors,
+        )
+
+
+class SentryUsbOptionsFlow(OptionsFlowWithReload):
+    """Options for one Sentry USB: how often it is asked for its status."""
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Show and save the options; the entry reloads with them."""
+        if user_input is not None:
+            return self.async_create_entry(
+                data={CONF_SCAN_INTERVAL: int(user_input[CONF_SCAN_INTERVAL])}
+            )
+        current = self.config_entry.options.get(
+            CONF_SCAN_INTERVAL, int(SCAN_INTERVAL.total_seconds())
+        )
+        return self.async_show_form(
+            step_id="init",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_SCAN_INTERVAL, default=current): NumberSelector(
+                        NumberSelectorConfig(
+                            min=MIN_SCAN_INTERVAL,
+                            max=MAX_SCAN_INTERVAL,
+                            step=1,
+                            mode=NumberSelectorMode.BOX,
+                            unit_of_measurement="s",
+                        )
+                    )
+                }
+            ),
         )

@@ -9,6 +9,11 @@ LOGGER = logging.getLogger(__package__)
 
 MANUFACTURER: Final = "Sentry Six"
 SCAN_INTERVAL: Final = timedelta(seconds=30)
+# The polling interval the owner can set in the integration's options, in
+# seconds. Car values on the device change no faster than its Bluetooth
+# reads, so polling more often than every few seconds gains nothing.
+MIN_SCAN_INTERVAL: Final = 5
+MAX_SCAN_INTERVAL: Final = 3600
 
 # Name the device files the access key under when Home Assistant signs in.
 CLIENT_NAME: Final = "Home Assistant"
